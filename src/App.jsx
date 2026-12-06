@@ -7,6 +7,7 @@ import Analytics from "./pages/Analytics";
 import Campaigns from "./pages/Campaigns";
 import ContentGenerator from "./pages/ContentGenerator";
 import ForgotPassword from "./pages/ForgotPassword";
+import FloatingWelcomeAgent from "./components/FloatingWelcomeAgent";
 import Influencers from "./pages/Influencers";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
@@ -33,29 +34,32 @@ export default function App() {
   }
 
   return (
-    <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
-        <Route path="/" element={<Navigate to="/social-agent" replace />} />
-        <Route element={<AuthLayout />}>
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-        </Route>
-        <Route element={<ProtectedRoute />}>
-          <Route element={<DashboardLayout />}>
-          <Route path="/social-agent" element={<ContentGenerator />} />
-          <Route path="/ai-content" element={<Navigate to="/social-agent" replace />} />
-          <Route path="/campaigns" element={<Campaigns />} />
-          <Route path="/analytics" element={<Analytics />} />
-          <Route path="/influencers" element={<Influencers />} />
-          <Route path="/scheduler" element={<Scheduler />} />
-          <Route path="/settings/social-accounts" element={<SocialAccounts />} />
-          <Route path="/profile" element={<Profile />} />
+    <>
+      <AnimatePresence mode="wait">
+        <Routes location={location} key={location.pathname}>
+          <Route path="/" element={<Navigate to="/social-agent" replace />} />
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
           </Route>
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </AnimatePresence>
+          <Route element={<ProtectedRoute />}>
+            <Route element={<DashboardLayout />}>
+            <Route path="/social-agent" element={<ContentGenerator />} />
+            <Route path="/ai-content" element={<Navigate to="/social-agent" replace />} />
+            <Route path="/campaigns" element={<Campaigns />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/influencers" element={<Influencers />} />
+            <Route path="/scheduler" element={<Scheduler />} />
+            <Route path="/settings/social-accounts" element={<SocialAccounts />} />
+            <Route path="/profile" element={<Profile />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AnimatePresence>
+      <FloatingWelcomeAgent />
+    </>
   );
 }
 

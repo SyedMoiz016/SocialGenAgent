@@ -1,0 +1,35 @@
+node_modules
+
+# Environment files (keep safe templates tracked)
+.env
+.env.*
+!.env.example
+
+node_modules/
+**/node_modules/
+dist/
+.env
+.env.*
+!.env.example
+
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build files
+dist/
+**/dist/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db

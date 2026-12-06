@@ -1,0 +1,260 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  background: #071426;
+}
+
+:root.light {
+  color-scheme: light;
+  background: #f7f9ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #071426;
+  color: #e5eefc;
+}
+
+.light body {
+  background: #f7f9ff;
+  color: #142033;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.24);
+  border-radius: 999px;
+}
+
+@layer components {
+  .glass-card {
+    @apply rounded-2xl border border-white/10 bg-white/[0.055] shadow-soft backdrop-blur-2xl;
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-white/10 bg-slate-950/30 px-4 py-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-fuchsia-400/60 focus:ring-2 focus:ring-fuchsia-400/20;
+  }
+
+  select.field {
+    color-scheme: dark;
+  }
+
+  select.field option {
+    background: #0b1b31;
+    color: #e5eefc;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-accent-gradient px-4 py-3 text-sm font-semibold text-white shadow-glow transition hover:scale-[1.01] active:scale-[0.99];
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-fuchsia-300/40 hover:bg-white/[0.1];
+  }
+}
+
+@layer utilities {
+  .light .bg-navy,
+  .light .bg-navy\/70 {
+    background-color: #f7f9ff;
+  }
+
+  .light .bg-ink\/80 {
+    background-color: rgba(255, 255, 255, 0.88);
+  }
+
+  .light .bg-ink\/95 {
+    background-color: rgba(255, 255, 255, 0.94);
+  }
+
+  .light .glass-card {
+    border-color: rgba(15, 23, 42, 0.1);
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.1);
+  }
+
+  .light .field {
+    border-color: rgba(15, 23, 42, 0.12);
+    background: rgba(255, 255, 255, 0.72);
+    color: #142033;
+  }
+
+  .light select.field {
+    color-scheme: light;
+  }
+
+  .light select.field option {
+    background: #ffffff;
+    color: #142033;
+  }
+
+  .light .field::placeholder {
+    color: #64748b;
+  }
+
+  .light .btn-secondary {
+    border-color: rgba(15, 23, 42, 0.12);
+    background: rgba(255, 255, 255, 0.72);
+    color: #142033;
+  }
+
+  .light .text-white,
+  .light .text-slate-100,
+  .light .text-slate-200 {
+    color: #142033;
+  }
+
+  .light .text-slate-300,
+  .light .text-slate-400 {
+    color: #526173;
+  }
+
+  .light .text-rose-200 {
+    color: #be123c;
+  }
+
+  .light .text-fuchsia-100 {
+    color: #a21caf;
+  }
+
+  .light .hover\:text-rose-100:hover {
+    color: #9f1239;
+  }
+
+  .light .text-slate-500 {
+    color: #64748b;
+  }
+
+  .light .border-white\/10 {
+    border-color: rgba(15, 23, 42, 0.1);
+  }
+
+  .light .bg-white\/\[0\.04\],
+  .light .bg-white\/\[0\.05\],
+  .light .bg-white\/\[0\.06\],
+  .light .bg-white\/\[0\.07\],
+  .light .bg-white\/\[0\.08\],
+  .light .bg-white\/\[0\.1\] {
+    background-color: rgba(255, 255, 255, 0.7);
+  }
+
+  .light .bg-slate-950\/30 {
+    background-color: rgba(255, 255, 255, 0.78);
+  }
+
+  .light .bg-slate-800 {
+    background-color: rgba(148, 163, 184, 0.32);
+  }
+
+  .light .bg-subtle-grid {
+    background-image:
+      linear-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+  }
+}
+
+/* Session welcome intro: preserve the supplied animated GIF without cropping. */
+.welcome-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  min-height: 100svh;
+  padding: clamp(24px, 5vh, 56px) 24px;
+  color: #f8fbff;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(35, 42, 104, .36), transparent 54%),
+    radial-gradient(ellipse at 50% 105%, rgba(125, 37, 120, .16), transparent 45%),
+    #050812;
+}
+.welcome-intro-glow {
+  position: absolute;
+  width: min(88vw, 900px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, rgba(40, 131, 255, .08), rgba(162, 78, 255, .1), rgba(255, 63, 176, .08), rgba(40, 131, 255, .08));
+  filter: blur(90px);
+  pointer-events: none;
+}
+.welcome-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: min(100%, 980px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 3vh, 34px);
+  text-align: center;
+}
+.welcome-title-block p {
+  margin: 0 0 8px;
+  color: #d7d9ec;
+  font-size: clamp(16px, 2.2vw, 23px);
+  font-weight: 500;
+  letter-spacing: .04em;
+  text-shadow: 0 0 24px rgba(144, 125, 255, .36);
+}
+.welcome-title-block h1 {
+  margin: 0;
+  background: linear-gradient(100deg, #55b9ff 3%, #a47aff 52%, #fa7ccd 98%);
+  background-clip: text;
+  color: transparent;
+  font-size: clamp(38px, 7vw, 76px);
+  font-weight: 800;
+  letter-spacing: -.055em;
+  line-height: 1.05;
+  filter: drop-shadow(0 0 24px rgba(168, 97, 255, .3));
+}
+.welcome-skip {
+  position: absolute;
+  z-index: 2;
+  top: max(20px, env(safe-area-inset-top));
+  right: max(22px, env(safe-area-inset-right));
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 999px;
+  padding: 0 16px;
+  color: rgba(237,239,255,.8);
+  background: rgba(9,12,28,.56);
+  font-size: 13px;
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+}
+.welcome-skip:hover { border-color: rgba(178,137,255,.65); color: #fff; }
+@media (max-width: 640px) {
+  .welcome-intro { padding: 66px 18px 28px; }
+  .welcome-content { gap: 24px; }
+  .welcome-title-block h1 { font-size: clamp(38px, 10vw, 58px); }
+  .welcome-skip { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); min-height: 40px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-intro *, .welcome-intro *::before, .welcome-intro *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

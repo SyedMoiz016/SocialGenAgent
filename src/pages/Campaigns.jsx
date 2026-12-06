@@ -1,0 +1,36 @@
+import { Edit3, Plus, Search, Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import GlassCard from "../components/GlassCard";
+import PageHeader from "../components/PageHeader";
+import { createCampaign, deleteCampaign, getCampaigns, updateCampaign } from "../services/campaignApi";
+
+const emptyForm = { name: "", description: "", audience: "", productName: "", productCategory: "Shoes", status: "Draft", progress: 0 };
+
+export default function Campaigns() {
+  const [campaigns, setCampaigns] = useState([]);
+  const [search, setSearch] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadCampaigns = async () => {
+    try { setCampaigns(await getCampaigns(search)); setError(""); } catch (requestError) { setError(requestError.message); } finally { setLoading(false); }
+  };
+
+  useEffect(() => { const timeout = window.setTimeout(loadCampaigns, 250); const interval = window.setInterval(loadCampaigns, 15000); return () => { window.clearTimeout(timeout); window.clearInterval(interval); }; }, [search]);
+  const openCreate = () => { setEditingId(null); setForm(emptyForm); setModalOpen(true); };
+  const openEdit = (campaign) => { setEditingId(campaign._id); setForm({ name: campaign.name, description: campaign.description || "", audience: campaign.audience || "", productName: campaign.productName || "", productCategory: "Shoes", status: campaign.status, progress: campaign.progress }); setModalOpen(true); };
+  const submit = async (event) => { event.preventDefault(); setSaving(true); try { if (editingId) await updateCampaign(editingId, form); else await createCampaign(form); setModalOpen(false); await loadCampaigns(); } catch (requestError) { setError(requestError.message); } finally { setSaving(false); } };
+  const remove = async (id) => { if (!window.confirm("Delete this campaign?")) return; try { await deleteCampaign(id); await loadCampaigns(); } catch (requestError) { setError(requestError.message); } };
+
+  return <>
+    <PageHeader eyebrow="Campaign Management" title="Campaign Workspace" description="Create, edit, search, monitor, and remove campaigns from one organized control surface." action={<button className="btn-primary" type="button" onClick={openCreate}><Plus size={18} /> Create Campaign</button>} />
+    {error && <p className="mb-4 rounded-xl border border-rose-300/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{error}</p>}
+    <GlassCard className="mb-6 p-4" hover={false}><div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-950/30 px-4 py-3"><Search size={18} className="text-slate-500" /><input value={search} onChange={(event) => setSearch(event.target.value)} className="w-full bg-transparent text-sm outline-none placeholder:text-slate-500" placeholder="Search campaign, product, status, or audience" /></div></GlassCard>
+    {loading ? <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-56 animate-pulse rounded-2xl border border-white/10 bg-white/[0.05]" />)}</div> : <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">{campaigns.length === 0 ? <GlassCard className="p-6 md:col-span-2 xl:col-span-4" hover={false}><p className="text-sm text-slate-400">No campaigns yet. Create your first campaign to begin tracking it.</p></GlassCard> : campaigns.map((campaign) => <GlassCard key={campaign._id} className="p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><span className="rounded-full border border-fuchsia-300/20 bg-fuchsia-400/10 px-3 py-1 text-xs text-fuchsia-100">{campaign.status}</span><h2 className="mt-4 truncate text-xl font-bold text-white">{campaign.name}</h2><p className="mt-1 truncate text-xs text-slate-500">{campaign.productName || campaign.productCategory || "General product campaign"}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => openEdit(campaign)} className="rounded-lg bg-white/[0.06] p-2 text-slate-300 hover:text-white" aria-label="Edit campaign"><Edit3 size={16} /></button><button type="button" onClick={() => remove(campaign._id)} className="rounded-lg bg-white/[0.06] p-2 text-slate-300 hover:text-rose-300" aria-label="Delete campaign"><Trash2 size={16} /></button></div></div><p className="mt-4 line-clamp-2 text-sm text-slate-400">Audience: {campaign.audience || "Not set"}</p><p className="mt-2 text-sm text-slate-400">Created: {new Date(campaign.createdAt).toLocaleDateString()}</p><div className="mt-5"><div className="mb-2 flex justify-between text-xs text-slate-400"><span>Completion</span><span>{campaign.progress}%</span></div><div className="h-2 rounded-full bg-slate-800"><div className="h-2 rounded-full bg-accent-gradient" style={{ width: `${campaign.progress}%` }} /></div></div></GlassCard>)}</section>}
+    {modalOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/70 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setModalOpen(false); }}><div className="glass-card w-full max-w-xl p-6"><div className="mb-5 flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-fuchsia-300">Campaign Setup</p><h2 className="mt-2 text-2xl font-bold text-white">{editingId ? "Edit Campaign" : "Create Campaign"}</h2></div><button type="button" onClick={() => setModalOpen(false)} className="btn-secondary p-2" aria-label="Close"><X size={18} /></button></div><form className="space-y-4" onSubmit={submit}><input className="field" required placeholder="Campaign name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /><input className="field" placeholder="Product name" value={form.productName} onChange={(event) => setForm({ ...form, productName: event.target.value })} /><div className="field flex items-center justify-between"><span className="text-slate-300">Product category</span><span className="font-semibold text-fuchsia-200">Shoes</span></div><textarea className="field min-h-28 resize-none" placeholder="Campaign description" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /><input className="field" placeholder="Target audience" value={form.audience} onChange={(event) => setForm({ ...form, audience: event.target.value })} /><div className="grid gap-4 sm:grid-cols-2"><select className="field" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}><option>Draft</option><option>Active</option><option>Scheduled</option><option>Completed</option></select><input className="field" type="number" min="0" max="100" placeholder="Progress" value={form.progress} onChange={(event) => setForm({ ...form, progress: Number(event.target.value) })} /></div><button className="btn-primary w-full" disabled={saving}>{saving ? "Saving..." : editingId ? "Save Changes" : "Create Campaign"}</button></form></div></div>}
+  </>;
+}

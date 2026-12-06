@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import FloatingWelcomeAgent from "../components/FloatingWelcomeAgent";
 
 export default function Welcome({ destination = "/social-agent", onComplete }) {
   const navigate = useNavigate();
@@ -43,6 +44,7 @@ export default function Welcome({ destination = "/social-agent", onComplete }) {
         <p>Welcome to</p>
         <h1>SocialGen AI</h1>
       </motion.div>
+      <FloatingWelcomeAgent aboveIntro />
     </motion.main>
   );
 }

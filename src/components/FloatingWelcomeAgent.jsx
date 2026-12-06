@@ -6,11 +6,11 @@ import logo from "../assets/logo.png";
 const welcomeMessage =
   "Welcome to SocialGen AI! Your intelligent social media marketing assistant is ready to help you grow your brand.";
 
-export default function FloatingWelcomeAgent() {
+export default function FloatingWelcomeAgent({ aboveIntro = false }) {
   const [open, setOpen] = useState(true);
 
   return (
-    <div className="pointer-events-none fixed bottom-5 right-5 z-50 sm:bottom-7 sm:right-7">
+    <div className={`pointer-events-none fixed bottom-5 right-5 sm:bottom-7 sm:right-7 ${aboveIntro ? "z-[1010]" : "z-50"}`}>
       <AnimatePresence>
         {open && (
           <motion.section

@@ -7,7 +7,6 @@ import Analytics from "./pages/Analytics";
 import Campaigns from "./pages/Campaigns";
 import ContentGenerator from "./pages/ContentGenerator";
 import ForgotPassword from "./pages/ForgotPassword";
-import FloatingWelcomeAgent from "./components/FloatingWelcomeAgent";
 import Influencers from "./pages/Influencers";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
@@ -58,7 +57,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AnimatePresence>
-      <FloatingWelcomeAgent />
     </>
   );
 }

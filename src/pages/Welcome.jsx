@@ -35,16 +35,7 @@ export default function Welcome({ destination = "/social-agent", onComplete }) {
       transition={{ duration: 0.65, ease: "easeInOut" }}
       aria-label="Welcome to SocialGen AI"
     >
-      <motion.div
-        className="welcome-title-block"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, ease: "easeOut" }}
-      >
-        <p>Welcome to</p>
-        <h1>SocialGen AI</h1>
-      </motion.div>
-      <FloatingWelcomeAgent aboveIntro />
+      <FloatingWelcomeAgent welcomePage />
     </motion.main>
   );
 }

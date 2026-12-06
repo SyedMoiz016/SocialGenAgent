@@ -6,8 +6,60 @@ import logo from "../assets/logo.png";
 const welcomeMessage =
   "Welcome to SocialGen AI! Your intelligent social media marketing assistant is ready to help you grow your brand.";
 
-export default function FloatingWelcomeAgent({ aboveIntro = false }) {
+export default function FloatingWelcomeAgent({ aboveIntro = false, welcomePage = false }) {
   const [open, setOpen] = useState(true);
+
+  if (welcomePage) {
+    return (
+      <div className="pointer-events-none fixed inset-0 z-[1010] grid place-items-center px-5">
+        <div className="relative mt-24">
+          <AnimatePresence>
+            {open && (
+              <motion.section
+                initial={{ opacity: 0, y: 22, scale: 0.88 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 12, scale: 0.94 }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                className="welcome-agent-bubble pointer-events-auto absolute bottom-[calc(100%+22px)] left-1/2 w-[min(19rem,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-fuchsia-300/25 bg-ink/95 px-5 py-4 text-center shadow-soft backdrop-blur-2xl"
+                role="status"
+                aria-live="polite"
+              >
+                <motion.span
+                  animate={{ rotate: [0, 16, -8, 14, 0] }}
+                  transition={{ duration: 1.2, repeat: Infinity, repeatDelay: 2.8, ease: "easeInOut" }}
+                  className="mb-2 inline-flex text-fuchsia-200"
+                  aria-hidden="true"
+                >
+                  <Hand size={20} />
+                </motion.span>
+                <p className="text-base font-semibold text-white">Welcome to SocialGen Agent</p>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="absolute right-2 top-2 rounded-lg p-1 text-slate-400 transition hover:bg-white/[0.08] hover:text-white"
+                  aria-label="Close welcome message"
+                >
+                  <X size={15} />
+                </button>
+              </motion.section>
+            )}
+          </AnimatePresence>
+
+          <motion.button
+            type="button"
+            onClick={() => setOpen(true)}
+            animate={{ y: [0, -8, 0] }}
+            transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+            className="pointer-events-auto grid h-28 w-28 place-items-center rounded-[2rem] border border-fuchsia-300/35 bg-ink/90 p-3 shadow-glow backdrop-blur-xl transition hover:scale-105 focus:outline-none focus:ring-2 focus:ring-fuchsia-300/70 sm:h-32 sm:w-32"
+            aria-label="Open SocialGen Agent welcome message"
+            aria-expanded={open}
+          >
+            <img src={logo} alt="SocialGen AI logo" className="h-full w-full rounded-2xl object-contain" />
+          </motion.button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`pointer-events-none fixed bottom-5 right-5 sm:bottom-7 sm:right-7 ${aboveIntro ? "z-[1010]" : "z-50"}`}>

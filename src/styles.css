@@ -230,6 +230,18 @@ select {
   line-height: 1.05;
   filter: drop-shadow(0 0 24px rgba(168, 97, 255, .3));
 }
+.welcome-agent-bubble::after {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  border-right: 1px solid rgba(240, 171, 255, .25);
+  border-bottom: 1px solid rgba(240, 171, 255, .25);
+  background: #10152a;
+  content: "";
+  transform: translateX(-50%) rotate(45deg);
+}
 .welcome-skip {
   position: absolute;
   z-index: 2;

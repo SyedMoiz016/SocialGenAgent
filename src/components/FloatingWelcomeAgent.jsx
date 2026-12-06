@@ -15,33 +15,35 @@ export default function FloatingWelcomeAgent({ aboveIntro = false, welcomePage =
         <div className="relative mt-24">
           <AnimatePresence>
             {open && (
-              <motion.section
-                initial={{ opacity: 0, y: 22, scale: 0.88 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 12, scale: 0.94 }}
-                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                className="welcome-agent-bubble pointer-events-auto absolute bottom-[calc(100%+22px)] left-1/2 w-[min(19rem,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-fuchsia-300/25 bg-ink/95 px-5 py-4 text-center shadow-soft backdrop-blur-2xl"
-                role="status"
-                aria-live="polite"
-              >
-                <motion.span
-                  animate={{ rotate: [0, 16, -8, 14, 0] }}
-                  transition={{ duration: 1.2, repeat: Infinity, repeatDelay: 2.8, ease: "easeInOut" }}
-                  className="mb-2 inline-flex text-fuchsia-200"
-                  aria-hidden="true"
+              <div className="pointer-events-auto absolute bottom-[calc(100%+22px)] left-1/2 w-[calc(100vw-2rem)] max-w-[19rem] -translate-x-1/2">
+                <motion.section
+                  initial={{ opacity: 0, y: 22, scale: 0.88 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 12, scale: 0.94 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="welcome-agent-bubble relative rounded-2xl border border-fuchsia-300/25 bg-ink/95 px-5 py-4 text-center shadow-soft backdrop-blur-2xl"
+                  role="status"
+                  aria-live="polite"
                 >
-                  <Hand size={20} />
-                </motion.span>
-                <p className="text-base font-semibold text-white">Welcome to SocialGen Agent</p>
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  className="absolute right-2 top-2 rounded-lg p-1 text-slate-400 transition hover:bg-white/[0.08] hover:text-white"
-                  aria-label="Close welcome message"
-                >
-                  <X size={15} />
-                </button>
-              </motion.section>
+                  <motion.span
+                    animate={{ rotate: [0, 16, -8, 14, 0] }}
+                    transition={{ duration: 1.2, repeat: Infinity, repeatDelay: 2.8, ease: "easeInOut" }}
+                    className="mb-2 inline-flex text-fuchsia-200"
+                    aria-hidden="true"
+                  >
+                    <Hand size={20} />
+                  </motion.span>
+                  <p className="text-base font-semibold text-white">Welcome to SocialGen Agent</p>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    className="absolute right-2 top-2 rounded-lg p-1 text-slate-400 transition hover:bg-white/[0.08] hover:text-white"
+                    aria-label="Close welcome message"
+                  >
+                    <X size={15} />
+                  </button>
+                </motion.section>
+              </div>
             )}
           </AnimatePresence>
 

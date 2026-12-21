@@ -43,13 +43,16 @@ export async function disconnectSocialAccount(accountId) {
   });
 }
 
-export async function publishGeneratedContent({ socialAccountId, contentId, text, mediaUrl }) {
+export async function publishGeneratedContent({ socialAccountId, contentId, text, caption, hashtags, callToAction, mediaUrl }) {
   const payload = await socialRequest("/social/publish", {
     method: "POST",
     body: JSON.stringify({
       socialAccountId,
       contentId,
       text,
+      caption,
+      hashtags,
+      callToAction,
       mediaUrl,
     }),
   });
@@ -57,13 +60,16 @@ export async function publishGeneratedContent({ socialAccountId, contentId, text
   return payload.data;
 }
 
-export async function scheduleGeneratedContent({ socialAccountId, contentId, text, mediaUrl, scheduledAt }) {
+export async function scheduleGeneratedContent({ socialAccountId, contentId, text, caption, hashtags, callToAction, mediaUrl, scheduledAt }) {
   const payload = await socialRequest("/social/schedule", {
     method: "POST",
     body: JSON.stringify({
       socialAccountId,
       contentId,
       text,
+      caption,
+      hashtags,
+      callToAction,
       mediaUrl,
       scheduledAt,
     }),

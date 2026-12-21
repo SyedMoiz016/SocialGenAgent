@@ -3,6 +3,7 @@ import ScheduledPost from "../models/ScheduledPost.js";
 import SocialAccount from "../models/SocialAccount.js";
 import { getSocialProvider, normalizePlatform } from "../services/social/socialProviderRegistry.js";
 import { publishPost } from "../services/social/socialPublisher.js";
+import { buildPostText } from "../utils/postText.js";
 
 const SAFE_REDIRECT_PATHS = new Set(["/settings/social-accounts"]);
 
@@ -31,18 +32,12 @@ function toSafeAccount(account) {
     connected: account.connected,
     connectedAt: account.connectedAt,
     updatedAt: account.updatedAt,
+    connectionStatus: account.connectionStatus,
+    publishingReady: account.publishingReady,
+    missingScopes: account.missingScopes || [],
+    pageTasks: account.pageTasks || [],
+    tokenExpiresAt: account.tokenExpiresAt || null,
   };
-}
-
-function buildTextFromContent(content, fallbackText) {
-  if (fallbackText && String(fallbackText).trim()) return String(fallbackText).trim();
-  if (!content) return "";
-
-  return [
-    content.caption,
-    Array.isArray(content.hashtags) ? content.hashtags.join(" ") : "",
-    content.callToAction,
-  ].filter(Boolean).join("\n\n");
 }
 
 export async function getAccounts(req, res, next) {
@@ -81,6 +76,12 @@ export async function handlePlatformCallback(req, res) {
   const platform = normalizePlatform(req.params.platform);
 
   try {
+    console.info("[social.oauth] callback_received", {
+      platform,
+      hasCode: Boolean(req.query.code),
+      hasState: Boolean(req.query.state),
+      hasProviderError: Boolean(req.query.error),
+    });
     const provider = getSocialProvider(platform);
 
     if (req.query.error) {
@@ -103,6 +104,14 @@ export async function handlePlatformCallback(req, res) {
       connected: platform,
     }));
   } catch (error) {
+    console.error("[social.oauth] callback_failed", {
+      platform,
+      stage: error.oauthStage || "controller_or_provider_setup",
+      statusCode: error.statusCode || 500,
+      message: String(error.message || "Unknown OAuth error.")
+        .replace(/(access_token|client_secret|code|state)=[^&\s]+/gi, "$1=[redacted]")
+        .slice(0, 300),
+    });
     return res.redirect(buildFrontendRedirect("/settings/social-accounts", {
       error: `${platform || "social"}_connection_failed`,
     }));
@@ -174,7 +183,7 @@ export async function refreshAccount(req, res, next) {
 
 export async function publishNow(req, res, next) {
   try {
-    const { socialAccountId, contentId, text, mediaUrl } = req.body;
+    const { socialAccountId, contentId, text, caption, hashtags, callToAction, mediaUrl } = req.body;
 
     if (!socialAccountId) {
       const error = new Error("socialAccountId is required.");
@@ -186,7 +195,7 @@ export async function publishNow(req, res, next) {
       _id: contentId,
       $or: [{ userId: req.user._id }, { userId: null }],
     }) : null;
-    const postText = buildTextFromContent(content, text);
+    const postText = buildPostText({ text, caption, hashtags, callToAction, content });
 
     if (!postText) {
       const error = new Error("Post text is required.");
@@ -214,7 +223,7 @@ export async function publishNow(req, res, next) {
 
 export async function schedulePost(req, res, next) {
   try {
-    const { socialAccountId, contentId, text, mediaUrl, scheduledAt } = req.body;
+    const { socialAccountId, contentId, text, caption, hashtags, callToAction, mediaUrl, scheduledAt } = req.body;
 
     if (!socialAccountId || !scheduledAt) {
       const error = new Error("socialAccountId and scheduledAt are required.");
@@ -245,7 +254,7 @@ export async function schedulePost(req, res, next) {
       _id: contentId,
       $or: [{ userId: req.user._id }, { userId: null }],
     }) : null;
-    const postText = buildTextFromContent(content, text);
+    const postText = buildPostText({ text, caption, hashtags, callToAction, content });
 
     if (!postText) {
       const error = new Error("Post text is required.");

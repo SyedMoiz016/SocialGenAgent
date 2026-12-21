@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { CalendarClock, CheckCircle2, Copy, Download, Hash, ImageIcon, Link2, Loader2, LockKeyhole, Plus, RefreshCw, Save, Send, UserRound, WandSparkles, X } from "lucide-react";
 import AIGenerationLoader from "../components/AIGenerationLoader";
 import GlassCard from "../components/GlassCard";
@@ -43,6 +44,7 @@ const emptyForm = {
 };
 
 export default function ContentGenerator() {
+  const navigate = useNavigate();
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(false);
   const [imageLoading, setImageLoading] = useState(false);
@@ -54,6 +56,7 @@ export default function ContentGenerator() {
   const [publishLoading, setPublishLoading] = useState(false);
   const [publishMessage, setPublishMessage] = useState("");
   const [campaignMessage, setCampaignMessage] = useState("");
+  const [campaignId, setCampaignId] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("content");
@@ -146,6 +149,7 @@ export default function ContentGenerator() {
 
   const buildPostText = (content) => [content?.caption, content?.hashtags?.join(" "), content?.callToAction].filter(Boolean).join("\n\n");
   const findContentForAccount = (account) => generatedContent.find((content) => content.platform.toLowerCase() === (account.platform === "twitter" ? "twitter" : account.platform).toLowerCase());
+  const findImageForContent = (content) => generatedImages.find((image) => String(image.platform || "").toLowerCase() === String(content?.platform || "").toLowerCase())?.imageUrl || generatedImages[0]?.imageUrl || "";
 
   const toggleAccount = (accountId) => setSelectedAccountIds((current) => current.includes(accountId) ? current.filter((id) => id !== accountId) : [...current, accountId]);
 
@@ -157,7 +161,7 @@ export default function ContentGenerator() {
     try {
       for (const account of selectedAccounts) {
         const content = findContentForAccount(account) || generatedContent[0];
-        await publishGeneratedContent({ socialAccountId: account._id, contentId: content?.id, text: buildPostText(content) });
+        await publishGeneratedContent({ socialAccountId: account._id, contentId: content?.id, text: buildPostText(content), caption: content?.caption, hashtags: content?.hashtags, callToAction: content?.callToAction, mediaUrl: findImageForContent(content) });
       }
       setPublishMessage("Post published successfully.");
     } catch (requestError) { setPublishMessage(requestError.message); } finally { setPublishLoading(false); }
@@ -171,10 +175,47 @@ export default function ContentGenerator() {
     try {
       for (const account of selectedAccounts) {
         const content = findContentForAccount(account) || generatedContent[0];
-        await scheduleGeneratedContent({ socialAccountId: account._id, contentId: content?.id, text: buildPostText(content), scheduledAt: new Date(scheduleAt).toISOString() });
+        await scheduleGeneratedContent({ socialAccountId: account._id, contentId: content?.id, text: buildPostText(content), caption: content?.caption, hashtags: content?.hashtags, callToAction: content?.callToAction, mediaUrl: findImageForContent(content), scheduledAt: new Date(scheduleAt).toISOString() });
       }
       setPublishMessage("Post scheduled successfully.");
     } catch (requestError) { setPublishMessage(requestError.message); } finally { setPublishLoading(false); }
+  };
+
+  const openScheduler = async () => {
+    const content = generatedContent[0];
+    if (!content) {
+      setPublishMessage("Generate content before opening the Scheduler.");
+      return;
+    }
+
+    let selectedCampaignId = campaignId;
+    if (!selectedCampaignId) {
+      setCampaignMessage("Saving campaign before opening Scheduler...");
+      try {
+        const campaign = await createCampaignFromContent();
+        selectedCampaignId = campaign?._id || "";
+        if (!selectedCampaignId) {
+          setPublishMessage("The campaign could not be saved, so the Scheduler was not opened.");
+          return;
+        }
+      } catch (requestError) {
+        setPublishMessage(requestError.message);
+        return;
+      }
+    }
+
+    navigate(`/scheduler?campaignId=${encodeURIComponent(selectedCampaignId)}&contentId=${encodeURIComponent(content.id || "")}`, {
+      state: {
+        schedulerDraft: {
+          title: `${form.productName} ${form.objective}`.slice(0, 160),
+          platform: content.platform,
+          contentId: content.id,
+          campaignId: selectedCampaignId,
+          text: buildPostText(content),
+          mediaUrl: generatedImages.find((image) => image.platform === content.platform)?.imageUrl || generatedImages[0]?.imageUrl || "",
+        },
+      },
+    });
   };
 
   const createCampaignFromContent = async () => {
@@ -182,7 +223,7 @@ export default function ContentGenerator() {
     if (!content) return;
     setCampaignMessage("Saving campaign...");
     try {
-      await createCampaign({
+      const campaign = await createCampaign({
         name: `${form.productName} ${form.objective}`.slice(0, 120),
         description: content.productDescription || form.productDescription,
         audience: `${form.audienceAgeMin}-${form.audienceAgeMax}; ${form.gender}; ${(form.interests || []).join(", ")}`,
@@ -204,8 +245,13 @@ export default function ContentGenerator() {
         hashtags: content.hashtags,
         callToAction: content.callToAction,
         generatedImageUrl: generatedImages[0]?.imageUrl || "",
+        generatedImages: generatedImages.map((image) => ({ platform: image.platform, imageUrl: image.imageUrl })),
+        contentId: content.id,
+        contentIds: generatedContent.map((item) => item.id).filter(Boolean),
       });
+      setCampaignId(campaign?._id || "");
       setCampaignMessage("Campaign created as a draft.");
+      return campaign;
     } catch (requestError) { setCampaignMessage(requestError.message); }
   };
 
@@ -256,7 +302,7 @@ export default function ContentGenerator() {
           {activeTab === "visuals" && <GeneratedImages images={generatedImages} productImage={form.productImage} loading={imageLoading} />}
           <ProductFacts form={form} />
           {activeTab !== "visuals" && <GeneratedImages images={generatedImages} productImage={form.productImage} loading={imageLoading} />}
-          <PublishPanel accounts={connectedAccounts} hasContent={hasContent} selectedAccountIds={selectedAccountIds} onToggleAccount={toggleAccount} onPublishNow={publishNow} onSchedule={schedulePost} scheduleAt={scheduleAt} onScheduleAtChange={setScheduleAt} loading={publishLoading} message={publishMessage} />
+          <PublishPanel accounts={connectedAccounts} hasContent={hasContent} selectedAccountIds={selectedAccountIds} onToggleAccount={toggleAccount} onPublishNow={publishNow} onSchedule={schedulePost} onOpenScheduler={openScheduler} scheduleAt={scheduleAt} onScheduleAtChange={setScheduleAt} loading={publishLoading} message={publishMessage} />
         </div>}
         <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><button className="btn-secondary" type="button" onClick={copyContent} disabled={!hasContent}>{copied ? <CheckCircle2 size={16} /> : <Copy size={16} />} {copied ? "Copied" : "Copy"}</button><button className="btn-secondary" type="button" onClick={() => downloadGeneratedContent(generatedContent)} disabled={!hasContent}><Download size={16} /> Download</button><button className="btn-secondary" type="button" onClick={runGenerator} disabled={loading}><RefreshCw size={16} /> Regenerate</button><button className="btn-primary" type="button" onClick={createCampaignFromContent} disabled={!hasContent || campaignMessage === "Saving campaign..."}><Save size={16} /> Create Campaign</button></div>
         {campaignMessage && <p className="mt-3 rounded-xl border border-fuchsia-300/20 bg-fuchsia-400/10 p-3 text-sm text-fuchsia-100">{campaignMessage}</p>}
@@ -284,4 +330,4 @@ function ProductFacts({ form }) { return <section className="rounded-2xl border 
 function InfoBlock({ title, text }) { return <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4"><p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-fuchsia-300">{title}</p><p className="whitespace-pre-line text-sm leading-6 text-slate-300">{text || "Not provided"}</p></section>; }
 function GeneratedImages({ images, productImage, loading }) { return <section className="rounded-2xl border border-white/10 bg-slate-950/30 p-5"><div className="mb-4 flex items-center justify-between gap-3"><div><p className="text-sm font-bold text-white">Promotional Images</p><p className="mt-1 text-xs text-slate-400">Generated by the existing Pollinations workflow. Your uploaded product image is shown separately.</p></div><ImageIcon size={18} className="text-fuchsia-200" /></div>{loading && <div className="flex items-center gap-2 text-sm text-slate-400"><Loader2 size={16} className="animate-spin" /> Generating promotional image...</div>}{!loading && !images.length && <p className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-slate-500">Enable promotional image generation and generate content to create a visual.</p>}{!loading && images.length > 0 && <div className="grid gap-4 sm:grid-cols-2">{images.map((image) => <article key={image.id || image.platform} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04]"><img src={image.imageUrl} alt={`${image.productName} promotional visual`} className="aspect-square w-full object-cover" /><div className="flex items-center justify-between gap-3 p-4"><div><p className="text-sm font-semibold text-white">{image.platform}</p><p className="text-xs text-slate-400">Pollinations output</p></div><button type="button" className="btn-secondary px-3 py-2" onClick={() => downloadGeneratedImage(image)}><Download size={15} /> Download</button></div></article>)}</div>}{productImage && <div className="mt-4 rounded-2xl border border-fuchsia-300/20 bg-fuchsia-400/5 p-3"><p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-fuchsia-300">Your uploaded product image</p><img src={productImage} alt="Customer product" className="max-h-64 w-full rounded-xl object-contain bg-slate-950/40" /></div>}</section>; }
 
-function PublishPanel({ accounts, hasContent, selectedAccountIds, onToggleAccount, onPublishNow, onSchedule, scheduleAt, onScheduleAtChange, loading, message }) { const platformsList = [{ key: "twitter", label: "X" }, { key: "instagram", label: "Instagram" }, { key: "facebook", label: "Facebook" }, { key: "linkedin", label: "LinkedIn" }]; const accountByPlatform = Object.fromEntries(accounts.map((account) => [account.platform, account])); return <section className="rounded-2xl border border-white/10 bg-slate-950/30 p-5"><div className="mb-4 flex items-center justify-between gap-3"><div><p className="text-sm font-bold text-white">Publish To</p><p className="text-xs text-slate-400">Only connected accounts can be selected.</p></div><Send size={18} className="text-fuchsia-200" /></div><div className="grid gap-3 sm:grid-cols-2">{platformsList.map((platform) => { const account = accountByPlatform[platform.key]; const connected = Boolean(account); const selected = selectedAccountIds.includes(account?._id); return <button key={platform.key} type="button" disabled={!connected || !hasContent} onClick={() => connected && onToggleAccount(account._id)} className={`flex items-center justify-between rounded-2xl border p-4 text-left transition ${selected ? "border-fuchsia-300/50 bg-fuchsia-400/15" : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"} ${!connected || !hasContent ? "opacity-60" : ""}`}><span><span className="block text-sm font-semibold text-white">{platform.label}</span><span className="mt-1 block text-xs text-slate-400">{connected ? `@${account.username || account.displayName}` : `Connect ${platform.label} first`}</span></span>{connected ? <CheckCircle2 size={18} className="text-emerald-200" /> : <Link2 size={18} className="text-slate-500" />}</button>; })}</div><div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]"><input className="field" type="datetime-local" value={scheduleAt} onChange={(event) => onScheduleAtChange(event.target.value)} disabled={!hasContent} /><button className="btn-secondary" type="button" onClick={onSchedule} disabled={!hasContent || loading}>{loading ? <Loader2 size={16} className="animate-spin" /> : <CalendarClock size={16} />} Schedule</button><button className="btn-primary" type="button" onClick={onPublishNow} disabled={!hasContent || loading}>{loading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} Publish Now</button></div>{message && <p className="mt-4 rounded-2xl border border-fuchsia-300/20 bg-fuchsia-400/10 p-3 text-sm font-semibold text-fuchsia-100">{message}</p>}</section>; }
+function PublishPanel({ accounts, hasContent, selectedAccountIds, onToggleAccount, onPublishNow, onSchedule, onOpenScheduler, scheduleAt, onScheduleAtChange, loading, message }) { const platformsList = [{ key: "twitter", label: "X" }, { key: "instagram", label: "Instagram" }, { key: "facebook", label: "Facebook" }, { key: "linkedin", label: "LinkedIn" }]; const accountByPlatform = Object.fromEntries(accounts.map((account) => [account.platform, account])); return <section className="rounded-2xl border border-white/10 bg-slate-950/30 p-5"><div className="mb-4 flex items-center justify-between gap-3"><div><p className="text-sm font-bold text-white">Publish To</p><p className="text-xs text-slate-400">Only connected accounts can be selected.</p></div><Send size={18} className="text-fuchsia-200" /></div><div className="grid gap-3 sm:grid-cols-2">{platformsList.map((platform) => { const account = accountByPlatform[platform.key]; const connected = Boolean(account); const selected = selectedAccountIds.includes(account?._id); return <button key={platform.key} type="button" disabled={!connected || !hasContent} onClick={() => connected && onToggleAccount(account._id)} className={`flex items-center justify-between rounded-2xl border p-4 text-left transition ${selected ? "border-fuchsia-300/50 bg-fuchsia-400/15" : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"} ${!connected || !hasContent ? "opacity-60" : ""}`}><span><span className="block text-sm font-semibold text-white">{platform.label}</span><span className="mt-1 block text-xs text-slate-400">{connected ? `@${account.username || account.displayName}` : `Connect ${platform.label} first`}</span></span>{connected ? <CheckCircle2 size={18} className="text-emerald-200" /> : <Link2 size={18} className="text-slate-500" />}</button>; })}</div><div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><input className="field" type="datetime-local" value={scheduleAt} onChange={(event) => onScheduleAtChange(event.target.value)} disabled={!hasContent} /><button className="btn-secondary" type="button" onClick={onSchedule} disabled={!hasContent || loading}>{loading ? <Loader2 size={16} className="animate-spin" /> : <CalendarClock size={16} />} Schedule</button><button className="btn-secondary" type="button" onClick={onOpenScheduler} disabled={!hasContent || loading}><CalendarClock size={16} /> Open Scheduler</button><button className="btn-primary" type="button" onClick={onPublishNow} disabled={!hasContent || loading}>{loading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} Publish Now</button></div>{message && <p className="mt-4 rounded-2xl border border-fuchsia-300/20 bg-fuchsia-400/10 p-3 text-sm font-semibold text-fuchsia-100">{message}</p>}</section>; }

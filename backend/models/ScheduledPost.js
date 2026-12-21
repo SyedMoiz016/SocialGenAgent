@@ -11,13 +11,19 @@ const scheduledPostSchema = new mongoose.Schema(
     socialAccountId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "SocialAccount",
-      required: true,
+      default: null,
       index: true,
     },
     contentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Content",
       default: null,
+    },
+    campaignId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Campaign",
+      default: null,
+      index: true,
     },
     platform: {
       type: String,
@@ -28,6 +34,12 @@ const scheduledPostSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+    },
+    title: {
+      type: String,
+      default: "Scheduled post",
+      trim: true,
+      maxlength: 160,
     },
     mediaUrl: {
       type: String,
@@ -40,7 +52,7 @@ const scheduledPostSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["draft", "scheduled", "publishing", "published", "failed"],
+      enum: ["draft", "scheduled", "publishing", "published", "failed", "cancelled"],
       default: "scheduled",
       index: true,
     },
@@ -51,6 +63,39 @@ const scheduledPostSchema = new mongoose.Schema(
     errorMessage: {
       type: String,
       default: "",
+    },
+    retryCount: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    maxRetries: {
+      type: Number,
+      min: 0,
+      default: 3,
+    },
+    nextAttemptAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    lastAttemptAt: {
+      type: Date,
+      default: null,
+    },
+    timezone: {
+      type: String,
+      default: "Asia/Karachi",
+      trim: true,
+    },
+    engagement: {
+      likes: { type: Number, min: 0, default: 0 },
+      comments: { type: Number, min: 0, default: 0 },
+      shares: { type: Number, min: 0, default: 0 },
+      reach: { type: Number, min: 0, default: 0 },
+      impressions: { type: Number, min: 0, default: 0 },
+      hasData: { type: Boolean, default: false },
+      capturedAt: { type: Date, default: null },
     },
     publishedAt: {
       type: Date,

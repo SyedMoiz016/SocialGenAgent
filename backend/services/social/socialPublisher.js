@@ -7,7 +7,7 @@ export async function publishPost({ userId, socialAccountId, contentId = null, t
     _id: socialAccountId,
     userId,
     connected: true,
-  }).select("+accessToken +refreshToken");
+  }).select("+accessToken +refreshToken +metadata");
 
   if (!account) {
     const error = new Error("Connected social account was not found for this user.");
@@ -53,7 +53,7 @@ export async function publishScheduledPost(post) {
     _id: post.socialAccountId,
     userId: post.userId,
     connected: true,
-  }).select("+accessToken +refreshToken");
+  }).select("+accessToken +refreshToken +metadata");
 
   if (!account) {
     const error = new Error("Connected social account was not found for this scheduled post.");

@@ -24,6 +24,12 @@ const campaignSchema = new mongoose.Schema(
     hashtags: { type: [String], default: [] },
     callToAction: { type: String, default: "", trim: true },
     generatedImageUrl: { type: String, default: "", trim: true },
+    generatedImages: {
+      type: [{ platform: String, imageUrl: String }],
+      default: [],
+    },
+    contentId: { type: mongoose.Schema.Types.ObjectId, ref: "Content", default: null, index: true },
+    contentIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "Content" }],
     productUrl: { type: String, default: "", trim: true },
     name: {
       type: String,

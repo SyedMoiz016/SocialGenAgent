@@ -3,7 +3,6 @@ import {
   connectPlatform,
   disconnectAccount,
   getAccounts,
-  handlePlatformCallback,
   publishNow,
   refreshAccount,
   schedulePost,
@@ -11,8 +10,6 @@ import {
 import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
-
-router.get("/social/:platform/callback", handlePlatformCallback);
 
 router.use(protect);
 

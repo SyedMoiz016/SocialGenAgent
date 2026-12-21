@@ -9,6 +9,8 @@ import campaignRoutes from "./routes/campaignRoutes.js";
 import contentRoutes from "./routes/contentRoutes.js";
 import imageRoutes from "./routes/imageRoutes.js";
 import socialRoutes from "./routes/socialRoutes.js";
+import schedulerRoutes from "./routes/schedulerRoutes.js";
+import { handlePlatformCallback } from "./controllers/socialController.js";
 import { startScheduler } from "./services/schedulerService.js";
 
 dotenv.config();
@@ -71,12 +73,30 @@ async function ensureDatabaseConnection(req, res, next) {
 
 app.use("/api", ensureDatabaseConnection);
 
+// OAuth providers redirect here without the SocialGen JWT. Keep these
+// callbacks outside the private social router so they can never pass through
+// its protect middleware. The callback identifies the user from the validated,
+// single-use OAuth state stored by the provider service.
+function registerOAuthCallback(path, platform) {
+  app.get(path, (req, res) => {
+    // Explicit routes do not create req.params.platform like the old dynamic
+    // route did, so provide the trusted platform from the server route itself.
+    req.params.platform = platform;
+    return handlePlatformCallback(req, res);
+  });
+}
+
+registerOAuthCallback("/api/social/facebook/callback", "facebook");
+registerOAuthCallback("/api/social/instagram/callback", "instagram");
+registerOAuthCallback("/api/social/twitter/callback", "twitter");
+
 app.use("/api", authRoutes);
 app.use("/api", analyticsRoutes);
 app.use("/api", campaignRoutes);
 app.use("/api", contentRoutes);
 app.use("/api", imageRoutes);
 app.use("/api", socialRoutes);
+app.use("/api", schedulerRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

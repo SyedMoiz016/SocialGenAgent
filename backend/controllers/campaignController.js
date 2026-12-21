@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Campaign from "../models/Campaign.js";
+import Content from "../models/Content.js";
 
 const STATUSES = ["Draft", "Active", "Scheduled", "Completed"];
 
@@ -49,6 +50,14 @@ function normalizePayload(body = {}) {
   const platforms = Array.isArray(body.platforms) ? [...new Set(body.platforms.map(String).filter(Boolean))] : [];
   const interests = Array.isArray(body.interests) ? [...new Set(body.interests.map(String).filter(Boolean))] : [];
   const hashtags = Array.isArray(body.hashtags) ? [...new Set(body.hashtags.map(String).filter(Boolean))] : [];
+  const contentIds = Array.isArray(body.contentIds) ? [...new Set(body.contentIds.map(String).filter(Boolean))] : [];
+  if (body.contentId) contentIds.unshift(String(body.contentId));
+  const normalizedContentIds = [...new Set(contentIds)];
+  if (normalizedContentIds.some((id) => !mongoose.isValidObjectId(id))) {
+    const error = new Error("Campaign content reference is invalid.");
+    error.statusCode = 400;
+    throw error;
+  }
   return {
     ...payload,
     productName: String(body.productName || "").trim(),
@@ -67,7 +76,27 @@ function normalizePayload(body = {}) {
     hashtags,
     callToAction: String(body.callToAction || "").trim(),
     generatedImageUrl: String(body.generatedImageUrl || "").trim(),
+    generatedImages: Array.isArray(body.generatedImages)
+      ? body.generatedImages
+        .filter((image) => image && image.imageUrl)
+        .map((image) => ({ platform: String(image.platform || ""), imageUrl: String(image.imageUrl) }))
+      : [],
+    contentId: normalizedContentIds[0] || null,
+    contentIds: normalizedContentIds,
   };
+}
+
+async function validateContentOwnership(payload, userId) {
+  if (!payload.contentIds?.length) return;
+  const count = await Content.countDocuments({
+    _id: { $in: payload.contentIds },
+    $or: [{ userId }, { userId: null }],
+  });
+  if (count !== payload.contentIds.length) {
+    const error = new Error("One or more generated posts are not available to this user.");
+    error.statusCode = 403;
+    throw error;
+  }
 }
 
 export async function listCampaigns(req, res, next) {
@@ -94,6 +123,7 @@ export async function listCampaigns(req, res, next) {
 export async function createCampaign(req, res, next) {
   try {
     const payload = normalizePayload(req.body);
+    await validateContentOwnership(payload, req.user._id);
     const campaign = await Campaign.create({
       ...payload,
       userId: req.user._id,
@@ -109,6 +139,7 @@ export async function updateCampaign(req, res, next) {
   try {
     validateId(req.params.id);
     const payload = normalizePayload(req.body);
+    await validateContentOwnership(payload, req.user._id);
     const campaign = await Campaign.findOneAndUpdate(
       { _id: req.params.id, userId: req.user._id },
       payload,

@@ -52,6 +52,23 @@ const socialAccountSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    connectionStatus: {
+      type: String,
+      enum: ["ready_to_publish", "connected_missing_permissions", "reconnect_required", "token_expired"],
+      default: "reconnect_required",
+    },
+    publishingReady: {
+      type: Boolean,
+      default: false,
+    },
+    missingScopes: {
+      type: [String],
+      default: [],
+    },
+    pageTasks: {
+      type: [String],
+      default: [],
+    },
     metadata: {
       type: mongoose.Schema.Types.Mixed,
       default: {},
@@ -78,6 +95,7 @@ socialAccountSchema.index(
 );
 
 socialAccountSchema.methods.toSafeJSON = function toSafeJSON() {
+  const tokenExpired = this.tokenExpiresAt && this.tokenExpiresAt <= new Date();
   return {
     _id: this._id,
     platform: this.platform,
@@ -86,6 +104,11 @@ socialAccountSchema.methods.toSafeJSON = function toSafeJSON() {
     displayName: this.displayName,
     profileImage: this.profileImage,
     scopes: this.scopes,
+    connectionStatus: tokenExpired ? "token_expired" : this.connectionStatus,
+    publishingReady: Boolean(this.publishingReady && !tokenExpired),
+    missingScopes: this.missingScopes,
+    pageTasks: this.pageTasks,
+    tokenExpiresAt: this.tokenExpiresAt,
     connected: this.connected,
     connectedAt: this.connectedAt,
     updatedAt: this.updatedAt,

@@ -29,6 +29,10 @@ export async function getConnectedAccounts() {
 }
 
 export async function startSocialConnect(platform) {
+  if (!getAuthToken()) {
+    throw new Error("Please log in before connecting a social account.");
+  }
+
   const payload = await socialRequest(`/social/${platform}/connect`);
   window.location.href = payload.authorizationUrl;
 }

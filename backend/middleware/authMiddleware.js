@@ -7,6 +7,9 @@ export async function protect(req, res, next) {
     const token = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
 
     if (!token) {
+      // Diagnostic only: identify the protected endpoint without logging
+      // authorization headers or query-string values.
+      console.warn(`[auth] Missing token: ${req.method} ${req.baseUrl}${req.path}`);
       const error = new Error("Authentication token is required.");
       error.statusCode = 401;
       throw error;

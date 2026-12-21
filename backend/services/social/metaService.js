@@ -7,7 +7,6 @@ import { encryptToken, hashValue } from "../../utils/tokenEncryption.js";
 const FACEBOOK_SCOPES = [
   "public_profile",
   "pages_show_list",
-  "pages_manage_metadata",
 ];
 
 const INSTAGRAM_SCOPES = [
@@ -48,8 +47,16 @@ class MetaService extends BaseSocialService {
       redirect_uri: this.getCallbackUrl(),
       state,
       response_type: "code",
-      scope: this.getScopes().join(","),
     });
+
+    // Facebook Login for Business configurations define their own permissions.
+    // When META_CONFIG_ID is absent, use the classic Login flow for the
+    // smallest initial test permission set defined above.
+    if (this.platform === "facebook" && process.env.META_CONFIG_ID?.trim()) {
+      params.set("config_id", process.env.META_CONFIG_ID.trim());
+    } else {
+      params.set("scope", this.getScopes().join(","));
+    }
 
     return `https://www.facebook.com/${this.getGraphVersion()}/dialog/oauth?${params.toString()}`;
   }
@@ -215,7 +222,12 @@ class MetaService extends BaseSocialService {
     url.searchParams.set("access_token", accessToken);
 
     const payload = await this.getJson(url);
-    return Array.isArray(payload.data) ? payload.data : [];
+
+    // Only pages with both an ID and a Page access token can be connected.
+    // This prevents the UI from showing a connected account after an
+    // incomplete /me/accounts response.
+    return (Array.isArray(payload.data) ? payload.data : [])
+      .filter((page) => page?.id && page?.access_token);
   }
 
   async getJson(url) {

@@ -338,18 +338,17 @@ export async function deleteScheduledPost(req, res, next) {
 
 export async function runSchedulerTick(req, res, next) {
   try {
-    // Vercel sends the standard CRON_SECRET as a Bearer token. Keep the
-    // custom name as a local/self-hosted fallback.
-    const configuredSecret = process.env.SCHEDULER_CRON_SECRET || process.env.CRON_SECRET;
-    const authorization = req.headers.authorization || "";
-    if (!configuredSecret || authorization !== `Bearer ${configuredSecret}`) {
+    const configuredSecret = process.env.CRON_SECRET || process.env.SCHEDULER_CRON_SECRET;
+    const authorization = req.headers?.authorization || "";
+    const secretIsStrongEnough = configuredSecret && configuredSecret.length >= 32;
+    if (!secretIsStrongEnough || authorization !== `Bearer ${configuredSecret}`) {
       const error = new Error("Scheduler authorization failed.");
       error.statusCode = 401;
       throw error;
     }
 
     await processDueScheduledPosts();
-    res.status(200).json({ success: true, message: "Scheduler tick completed." });
+    res.status(200).json({ success: true, message: "Scheduled post processing completed." });
   } catch (error) {
     next(error);
   }

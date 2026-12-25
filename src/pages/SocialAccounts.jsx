@@ -30,24 +30,51 @@ export default function SocialAccounts() {
   );
 
   useEffect(() => {
-    loadAccounts();
-  }, []);
-
-  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const connected = params.get("connected");
     const error = params.get("error");
 
-    if (connected) setMessage(`${connected.toUpperCase()} account connected successfully.`);
-    if (error) setMessage("Social account connection failed. Please check provider settings and try again.");
+    const cleanOAuthUrl = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("connected");
+      url.searchParams.delete("error");
+      url.hash = "";
+      window.history.replaceState({}, document.title, `${url.pathname}${url.search}`);
+    };
+
+    const processOAuthReturn = async () => {
+      const latestAccounts = await loadAccounts();
+
+      if (connected && latestAccounts) {
+        const connectedAccount = latestAccounts.find((account) => account.platform === connected);
+        if (connectedAccount) {
+          setMessage(
+            connected === "facebook"
+              ? "Facebook Page connected successfully!"
+              : `${connected.toUpperCase()} account connected successfully.`
+          );
+        } else {
+          setMessage("The social account was not verified. Please reconnect and try again.");
+        }
+      } else if (error) {
+        setMessage("Social account connection failed. Please check provider settings and try again.");
+      }
+
+      if (connected || error || window.location.hash === "#_=_") cleanOAuthUrl();
+    };
+
+    processOAuthReturn();
   }, []);
 
   const loadAccounts = async () => {
     try {
       setLoading(true);
-      setAccounts(await getConnectedAccounts());
+      const nextAccounts = await getConnectedAccounts();
+      setAccounts(nextAccounts);
+      return nextAccounts;
     } catch (error) {
       setMessage(error.message);
+      return null;
     } finally {
       setLoading(false);
     }

@@ -8,7 +8,14 @@ import { buildPostText } from "../utils/postText.js";
 const SAFE_REDIRECT_PATHS = new Set(["/settings/social-accounts"]);
 
 function getFrontendUrl() {
-  return process.env.FRONTEND_URL || "http://localhost:5173";
+  const configuredUrl = String(process.env.FRONTEND_URL || "").trim().replace(/\/+$/, "");
+  if (configuredUrl) return configuredUrl;
+
+  if (process.env.NODE_ENV === "production" || process.env.VERCEL === "1") {
+    return "https://social-gen-agent-five.vercel.app";
+  }
+
+  return "http://localhost:5173";
 }
 
 function buildFrontendRedirect(path, params) {

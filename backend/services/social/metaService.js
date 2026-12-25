@@ -74,6 +74,23 @@ function getFacebookConfigId() {
   return String(process.env.FACEBOOK_CONFIG_ID || process.env.META_CONFIG_ID || "").trim();
 }
 
+function isProductionEnvironment() {
+  return process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+}
+
+function getBackendBaseUrl() {
+  const configuredUrl = String(process.env.BACKEND_URL || "").trim().replace(/\/+$/, "");
+  if (configuredUrl) return configuredUrl;
+
+  if (isProductionEnvironment()) {
+    const error = new Error("BACKEND_URL or an explicit Meta callback URL is required in production.");
+    error.statusCode = 500;
+    throw error;
+  }
+
+  return "http://localhost:5000";
+}
+
 class MetaService extends BaseSocialService {
   constructor(platform) {
     super(platform);
@@ -580,10 +597,13 @@ class MetaService extends BaseSocialService {
 
   getCallbackUrl() {
     if (this.platform === "instagram") {
-      return process.env.INSTAGRAM_CALLBACK_URL || `${process.env.BACKEND_URL || "http://localhost:5000"}/api/social/instagram/callback`;
+      return process.env.INSTAGRAM_CALLBACK_URL || `${getBackendBaseUrl()}/api/social/instagram/callback`;
     }
 
-    return process.env.META_CALLBACK_URL || `${process.env.BACKEND_URL || "http://localhost:5000"}/api/social/facebook/callback`;
+    const explicitFacebookCallback = process.env.FACEBOOK_CALLBACK_URL ||
+      (!isProductionEnvironment() ? process.env.META_CALLBACK_URL : "");
+
+    return explicitFacebookCallback || `${getBackendBaseUrl()}/api/social/facebook/callback`;
   }
 
   getScopes() {

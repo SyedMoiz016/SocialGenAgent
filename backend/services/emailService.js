@@ -28,7 +28,52 @@ function escapeHtml(value) {
 function sender() {
   const address = process.env.EMAIL_USER || process.env.SMTP_USER;
   const name = process.env.EMAIL_FROM_NAME || "SocialGen AI";
-  return { address, name, formatted: { name, address } };
+  return { name, address };
+}
+
+function safePlainText(value, fallback = "") {
+  return String(value || fallback).replace(/[\r\n\t]+/g, " ").trim();
+}
+
+function smtpCounts(info = {}) {
+  return {
+    acceptedCount: Array.isArray(info.accepted) ? info.accepted.length : 0,
+    rejectedCount: Array.isArray(info.rejected) ? info.rejected.length : 0,
+  };
+}
+
+function logSmtpAccepted(label, info) {
+  console.info(`[email] ${label} SMTP submission accepted`, {
+    ...smtpCounts(info),
+    responseCode: Number.isInteger(info?.responseCode) ? info.responseCode : undefined,
+  });
+}
+
+function logSmtpFailure(label, error) {
+  console.warn(`[email] ${label} SMTP submission failed`, {
+    code: error?.code || "UNKNOWN",
+    responseCode: Number.isInteger(error?.responseCode) ? error.responseCode : undefined,
+    acceptedCount: Array.isArray(error?.accepted) ? error.accepted.length : 0,
+    rejectedCount: Array.isArray(error?.rejected) ? error.rejected.length : 0,
+  });
+}
+
+async function sendMailOrThrow(transporter, label, message) {
+  try {
+    const info = await transporter.sendMail(message);
+    if (Array.isArray(info?.rejected) && info.rejected.length > 0) {
+      logSmtpFailure(label, info);
+      throw toEmailDeliveryError(info);
+    }
+    logSmtpAccepted(label, info);
+    return info;
+  } catch (error) {
+    if (error?.code === "EMAIL_RECIPIENT_REJECTED" || error?.code === "EMAIL_SERVICE_TEMPORARY_FAILURE") {
+      throw error;
+    }
+    logSmtpFailure(label, error);
+    throw toEmailDeliveryError(error);
+  }
 }
 
 export async function sendPasswordResetEmail({ recipient, resetUrl }) {
@@ -38,16 +83,41 @@ export async function sendPasswordResetEmail({ recipient, resetUrl }) {
   }
 
   try {
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || sender().formatted,
+    await sendMailOrThrow(transporter, "password-reset", {
+      from: sender(),
       to: recipient,
       subject: "Reset your SocialGen AI password",
       text: `Use this link to reset your SocialGen AI password. It expires in 30 minutes: ${resetUrl}`,
       html: `<p>Use the link below to reset your SocialGen AI password.</p><p><a href="${resetUrl}">Reset password</a></p><p>This link expires in 30 minutes.</p>`,
     });
   } catch (error) {
-    throw toEmailDeliveryError(error);
+    throw error;
   }
+}
+
+export function buildVerificationEmail({ firstName, otp, expiryMinutes = Number(process.env.OTP_EXPIRY_MINUTES || 5) }) {
+  const safeName = escapeHtml(firstName || "there");
+  const plainName = safePlainText(firstName, "there");
+  const safeOtp = escapeHtml(otp);
+
+  return {
+    subject: "Your SocialGen AI verification code",
+    text: `SocialGen AI\n\nVerify your email address\n\nHello ${plainName},\n\nUse the following verification code to complete your registration.\n\n${otp}\n\nThis code expires in ${expiryMinutes} minutes.\n\nIf you did not request this code, you can safely ignore this email.\n\nSocialGen AI Team`,
+    html: `
+      <div style="margin:0;background:#071426;padding:24px 12px;font-family:Arial,sans-serif;color:#e8eef8">
+        <div style="max-width:480px;margin:0 auto;background:#0d2036;border:1px solid #263c5b;border-radius:12px;padding:24px">
+          <div style="font-size:20px;font-weight:700;color:#ffffff">SocialGen AI</div>
+          <h1 style="margin:24px 0 12px;color:#ffffff;font-size:23px">Verify your email address</h1>
+          <p style="color:#c0cee0;line-height:1.5">Hello ${safeName},</p>
+          <p style="color:#c0cee0;line-height:1.5">Use the following verification code to complete your registration.</p>
+          <div style="margin:24px 0;padding:16px;text-align:center;border-radius:10px;background:#151d45;border:1px solid #6f6cff;color:#ffffff;font-size:30px;letter-spacing:7px;font-weight:700">${safeOtp}</div>
+          <p style="color:#9db0c8;line-height:1.5">This code expires in ${expiryMinutes} minutes.</p>
+          <p style="color:#9db0c8;line-height:1.5">If you did not request this code, you can safely ignore this email.</p>
+          <p style="margin:24px 0 0;color:#c0cee0">SocialGen AI Team</p>
+        </div>
+      </div>
+    `,
+  };
 }
 
 export async function sendVerificationOtpEmail({ recipient, firstName, otp }) {
@@ -56,34 +126,13 @@ export async function sendVerificationOtpEmail({ recipient, firstName, otp }) {
     throw toEmailDeliveryError(new Error("Email service is not configured."));
   }
 
-  const safeName = escapeHtml(firstName || "there");
-  const safeOtp = escapeHtml(otp);
-  const year = new Date().getFullYear();
-  const expiryMinutes = Number(process.env.OTP_EXPIRY_MINUTES || 5);
-  const from = sender().formatted;
   try {
-    await transporter.sendMail({
-      from,
+    await sendMailOrThrow(transporter, "verification", {
+      from: sender(),
       to: recipient,
-      subject: "Verify Your Email Address | SocialGen AI",
-      text: `Welcome to SocialGen AI, ${firstName || "there"}. Your verification code is ${otp}. It expires in ${expiryMinutes} minutes. If you did not create an account, ignore this email.`,
-      html: `
-        <div style="margin:0;background:#071426;padding:32px 16px;font-family:Arial,sans-serif;color:#e8eef8">
-          <div style="max-width:560px;margin:0 auto;background:#0d2036;border:1px solid #263c5b;border-radius:18px;padding:32px">
-            <div style="font-size:22px;font-weight:700;color:#ffffff">SocialGen AI</div>
-            <div style="margin-top:8px;color:#9db0c8;font-size:13px">Marketing automation, made intelligent.</div>
-            <h1 style="margin:28px 0 12px;color:#ffffff;font-size:26px">Verify Your Email</h1>
-            <p style="color:#c0cee0;line-height:1.6">Welcome to SocialGen AI, ${safeName}. Enter the verification code below to confirm your email address.</p>
-            <div style="margin:28px 0;padding:20px;text-align:center;border-radius:14px;background:#151d45;border:1px solid #a64cff55;color:#ffffff;font-size:34px;letter-spacing:8px;font-weight:800">${safeOtp}</div>
-            <p style="color:#9db0c8;line-height:1.6">This code expires in ${expiryMinutes} minutes and can only be used once. For your security, do not share it with anyone.</p>
-            <p style="color:#9db0c8;line-height:1.6">If you did not create a SocialGen AI account, you can safely ignore this email.</p>
-            <p style="margin-top:28px;color:#c0cee0">Best regards,<br /><strong>SocialGen AI Team</strong></p>
-            <div style="margin-top:28px;padding-top:18px;border-top:1px solid #263c5b;color:#70849e;font-size:12px">&copy; ${year} SocialGen AI. All rights reserved.</div>
-          </div>
-        </div>
-      `,
+      ...buildVerificationEmail({ firstName, otp }),
     });
   } catch (error) {
-    throw toEmailDeliveryError(error);
+    throw error;
   }
 }

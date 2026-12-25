@@ -10,6 +10,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import Influencers from "./pages/Influencers";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
+import ReviewSecurity from "./pages/ReviewSecurity";
 import ResetPassword from "./pages/ResetPassword";
 import VerifyEmail from "./pages/VerifyEmail";
 import VerifyTwoFactor from "./pages/VerifyTwoFactor";
@@ -58,6 +59,7 @@ export default function App() {
             <Route path="/scheduler" element={<Scheduler />} />
             <Route path="/settings/social-accounts" element={<SocialAccounts />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/review-security" element={<ReviewSecurity />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

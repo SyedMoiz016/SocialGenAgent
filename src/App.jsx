@@ -10,6 +10,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import Influencers from "./pages/Influencers";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
+import ResetPassword from "./pages/ResetPassword";
 import Scheduler from "./pages/Scheduler";
 import SocialAccounts from "./pages/SocialAccounts";
 import Signup from "./pages/Signup";
@@ -23,7 +24,7 @@ export default function App() {
     try { return sessionStorage.getItem("socialgen-welcome-seen") !== "true"; }
     catch { return true; }
   });
-  const publicPaths = ["/login", "/signup", "/forgot-password"];
+  const publicPaths = ["/login", "/signup", "/forgot-password", "/reset-password"];
   const destination = initialPath.current === "/"
     ? (getAuthToken() ? "/social-agent" : "/login")
     : (getAuthToken() || publicPaths.includes(initialPath.current) ? initialPath.current : "/login");
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
           </Route>
           <Route element={<ProtectedRoute />}>
             <Route element={<DashboardLayout />}>

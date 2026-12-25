@@ -1,5 +1,9 @@
+import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import PasswordResetToken from "../models/PasswordResetToken.js";
+import { sendPasswordResetEmail } from "../services/emailService.js";
+import { validatePasswordPair } from "../utils/passwordPolicy.js";
 
 function createToken(user) {
   if (!process.env.JWT_SECRET) {
@@ -34,7 +38,7 @@ function serializeUser(user) {
 
 export async function signup(req, res, next) {
   try {
-    const { fullName, email, organization, password } = req.body;
+    const { fullName, email, organization, password, confirmPassword } = req.body;
 
     if (!fullName || !email || !password) {
       const error = new Error("Full name, email, and password are required.");
@@ -42,8 +46,9 @@ export async function signup(req, res, next) {
       throw error;
     }
 
-    if (String(password).length < 6) {
-      const error = new Error("Password must be at least 6 characters.");
+    const passwordResult = validatePasswordPair(password, confirmPassword, [fullName, email]);
+    if (!passwordResult.valid) {
+      const error = new Error(passwordResult.errors.join(" "));
       error.statusCode = 400;
       throw error;
     }
@@ -68,6 +73,123 @@ export async function signup(req, res, next) {
       token: createToken(user),
       user: serializeUser(user),
     });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function changePassword(req, res, next) {
+  try {
+    const { currentPassword, password, confirmPassword } = req.body;
+    if (!currentPassword || !password || !confirmPassword) {
+      const error = new Error("Current password, new password, and confirmation are required.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const user = await User.findById(req.user._id).select("+password");
+    if (!user || !(await user.comparePassword(currentPassword))) {
+      const error = new Error("Current password is incorrect.");
+      error.statusCode = 401;
+      throw error;
+    }
+
+    const passwordResult = validatePasswordPair(password, confirmPassword, [user.fullName, user.email]);
+    if (!passwordResult.valid) {
+      const error = new Error(passwordResult.errors.join(" "));
+      error.statusCode = 400;
+      throw error;
+    }
+
+    user.password = password;
+    await user.save();
+    res.status(200).json({ success: true, message: "Password changed successfully." });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function requestPasswordReset(req, res, next) {
+  try {
+    const email = String(req.body.email || "").toLowerCase().trim();
+    if (!email) {
+      const error = new Error("Email address is required.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(202).json({
+        success: true,
+        message: "If an account exists for that email, reset instructions will be sent.",
+      });
+    }
+
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+    await PasswordResetToken.deleteMany({ userId: user._id, usedAt: null });
+    await PasswordResetToken.create({
+      userId: user._id,
+      tokenHash,
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+    });
+
+    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+    const resetUrl = `${process.env.PASSWORD_RESET_URL || `${frontendUrl}/reset-password`}?token=${rawToken}`;
+    try {
+      await sendPasswordResetEmail({ recipient: user.email, resetUrl });
+    } catch (error) {
+      await PasswordResetToken.deleteOne({ tokenHash });
+      throw error;
+    }
+
+    res.status(202).json({
+      success: true,
+      message: "If an account exists for that email, reset instructions will be sent.",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function resetPassword(req, res, next) {
+  try {
+    const { token, password, confirmPassword } = req.body;
+    if (!token || !password || !confirmPassword) {
+      const error = new Error("Reset token, new password, and confirmation are required.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const tokenHash = crypto.createHash("sha256").update(String(token)).digest("hex");
+    const resetToken = await PasswordResetToken.findOne({ tokenHash, usedAt: null }).select("+tokenHash");
+    if (!resetToken || resetToken.expiresAt <= new Date()) {
+      const error = new Error("This reset link is invalid or has expired.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const user = await User.findById(resetToken.userId).select("+password");
+    if (!user) {
+      const error = new Error("This reset link is invalid or has expired.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const passwordResult = validatePasswordPair(password, confirmPassword, [user.fullName, user.email]);
+    if (!passwordResult.valid) {
+      const error = new Error(passwordResult.errors.join(" "));
+      error.statusCode = 400;
+      throw error;
+    }
+
+    user.password = password;
+    await user.save();
+    resetToken.usedAt = new Date();
+    await resetToken.save();
+
+    res.status(200).json({ success: true, message: "Password reset successfully. You can now log in." });
   } catch (error) {
     next(error);
   }

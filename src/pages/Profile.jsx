@@ -2,7 +2,9 @@ import { Camera, CheckCircle2, Crown, ShieldCheck, Star, WalletCards, X } from "
 import { useRef, useState } from "react";
 import GlassCard from "../components/GlassCard";
 import PageHeader from "../components/PageHeader";
-import { getStoredUser, updateUserProfile } from "../services/authApi";
+import { PasswordChecklist, PasswordInput } from "../components/PasswordPolicy";
+import { assessPassword } from "../utils/passwordPolicy";
+import { changePassword, getStoredUser, updateUserProfile } from "../services/authApi";
 
 // const plans = [
 //   { name: "Free", price: "$0", period: "forever", features: ["10 AI generations", "Basic content history", "Single user workspace"] },
@@ -24,7 +26,13 @@ export default function Profile() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({ currentPassword: "", password: "", confirmPassword: "" });
+  const [passwordTouched, setPasswordTouched] = useState(false);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const avatarLetter = (profile.fullName || "U").charAt(0).toUpperCase();
+  const passwordAssessment = assessPassword(passwordForm.password, passwordForm.confirmPassword, [profile.fullName, profile.email]);
 
   const updateName = (value) => {
     setProfile((current) => ({ ...current, fullName: value }));
@@ -71,6 +79,42 @@ export default function Profile() {
       setError(requestError.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const updatePassword = (key, value) => {
+    setPasswordForm((current) => ({ ...current, [key]: value }));
+    setPasswordTouched(true);
+    setPasswordMessage("");
+    setPasswordError("");
+  };
+
+  const savePassword = async (event) => {
+    event.preventDefault();
+    setPasswordTouched(true);
+    setPasswordMessage("");
+    setPasswordError("");
+
+    if (!passwordForm.currentPassword) {
+      setPasswordError("Enter your current password.");
+      return;
+    }
+
+    if (!passwordAssessment.valid) {
+      setPasswordError(passwordAssessment.errors.join(" "));
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      const payload = await changePassword(passwordForm);
+      setPasswordMessage(payload.message || "Password changed successfully.");
+      setPasswordForm({ currentPassword: "", password: "", confirmPassword: "" });
+      setPasswordTouched(false);
+    } catch (requestError) {
+      setPasswordError(requestError.message);
+    } finally {
+      setPasswordSaving(false);
     }
   };
 
@@ -127,6 +171,55 @@ export default function Profile() {
             onClick={() => setPlansOpen(true)}
           />
           <SettingsCard icon={ShieldCheck} title="Security Settings" text="JWT authentication is enabled for this account." action="Review Security" />
+          <GlassCard className="p-5 md:col-span-2" hover={false}>
+            <div className="mb-5 flex items-start gap-4">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-fuchsia-400/10 text-fuchsia-200">
+                <ShieldCheck size={22} />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-white">Change Password</h2>
+                <p className="mt-1 text-sm leading-6 text-slate-400">Use a strong password to protect your SocialGen AI workspace.</p>
+              </div>
+            </div>
+            <form className="grid gap-4 lg:grid-cols-2" onSubmit={savePassword}>
+              <div className="lg:col-span-2">
+                <PasswordInput
+                  id="current-password"
+                  label="Current password"
+                  value={passwordForm.currentPassword}
+                  onChange={(value) => updatePassword("currentPassword", value)}
+                  autoComplete="current-password"
+                />
+              </div>
+              <PasswordInput
+                id="new-password"
+                label="New password"
+                value={passwordForm.password}
+                onChange={(value) => updatePassword("password", value)}
+                autoComplete="new-password"
+              />
+              <PasswordInput
+                id="confirm-new-password"
+                label="Confirm new password"
+                value={passwordForm.confirmPassword}
+                onChange={(value) => updatePassword("confirmPassword", value)}
+                autoComplete="new-password"
+              />
+              <div className="lg:col-span-2">
+                <PasswordChecklist
+                  password={passwordForm.password}
+                  confirmPassword={passwordForm.confirmPassword}
+                  userInputs={[profile.fullName, profile.email]}
+                  touched={passwordTouched}
+                />
+              </div>
+              {passwordError && <p className="lg:col-span-2 rounded-2xl border border-rose-300/20 bg-rose-400/10 p-3 text-sm text-rose-100">{passwordError}</p>}
+              {passwordMessage && <p className="lg:col-span-2 text-sm font-semibold text-emerald-300">{passwordMessage}</p>}
+              <button className="btn-primary lg:col-span-2" type="submit" disabled={passwordSaving || !passwordForm.currentPassword || !passwordAssessment.valid}>
+                {passwordSaving ? "Updating..." : "Update Password"}
+              </button>
+            </form>
+          </GlassCard>
           <GlassCard className="p-5 md:col-span-2" hover={false}>
             <div className="flex items-start gap-4">
               <div className="grid h-12 w-12 place-items-center rounded-2xl bg-fuchsia-400/10 text-fuchsia-200">

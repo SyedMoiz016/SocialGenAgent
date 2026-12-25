@@ -50,6 +50,14 @@ export function signupUser(userData) {
   return authRequest("/auth/signup", userData);
 }
 
+export function requestPasswordReset(email) {
+  return authRequest("/auth/password-reset/request", { email });
+}
+
+export function resetPassword(passwordData) {
+  return authRequest("/auth/password-reset/confirm", passwordData);
+}
+
 export async function updateUserProfile(profileData) {
   const response = await fetch(`${API_BASE_URL}/auth/profile`, {
     method: "PUT",
@@ -71,5 +79,20 @@ export async function updateUserProfile(profileData) {
     user: payload.user,
   });
 
+  return payload;
+}
+
+export async function changePassword(passwordData) {
+  const response = await fetch(`${API_BASE_URL}/auth/password`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getAuthToken() || ""}`,
+    },
+    body: JSON.stringify(passwordData),
+  });
+
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message || "Failed to change password.");
   return payload;
 }

@@ -10,6 +10,7 @@ import contentRoutes from "./routes/contentRoutes.js";
 import imageRoutes from "./routes/imageRoutes.js";
 import socialRoutes from "./routes/socialRoutes.js";
 import schedulerRoutes from "./routes/schedulerRoutes.js";
+import cronRoutes from "./routes/cronRoutes.js";
 import { handlePlatformCallback } from "./controllers/socialController.js";
 import { startScheduler } from "./services/schedulerService.js";
 
@@ -72,6 +73,11 @@ async function ensureDatabaseConnection(req, res, next) {
 }
 
 app.use("/api", ensureDatabaseConnection);
+
+// Cron jobs authenticate with CRON_SECRET, not the application's JWT. Mount
+// this router before every private router so router-level protect middleware
+// cannot intercept server-side publishing requests.
+app.use("/api", cronRoutes);
 
 // OAuth providers redirect here without the SocialGen JWT. Keep these
 // callbacks outside the private social router so they can never pass through

@@ -336,20 +336,18 @@ export async function deleteScheduledPost(req, res, next) {
   }
 }
 
-export async function runSchedulerTick(req, res, next) {
+export async function runSchedulerTick(req, res, next, scheduler = processDueScheduledPosts) {
   try {
-    const configuredSecret = process.env.CRON_SECRET || process.env.SCHEDULER_CRON_SECRET;
-    const authorization = req.headers?.authorization || "";
-    const secretIsStrongEnough = configuredSecret && configuredSecret.length >= 32;
-    if (!secretIsStrongEnough || authorization !== `Bearer ${configuredSecret}`) {
-      const error = new Error("Scheduler authorization failed.");
-      error.statusCode = 401;
-      throw error;
-    }
-
-    await processDueScheduledPosts();
+    await scheduler();
     res.status(200).json({ success: true, message: "Scheduled post processing completed." });
   } catch (error) {
     next(error);
   }
+}
+
+export function testSchedulerAuth(req, res) {
+  res.status(200).json({
+    success: true,
+    message: "Cron authentication successful.",
+  });
 }

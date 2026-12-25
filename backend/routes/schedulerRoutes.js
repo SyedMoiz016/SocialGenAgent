@@ -8,14 +8,11 @@ import {
   getSchedulerRecommendations,
   listScheduledPosts,
   reschedulePost,
-  runSchedulerTick,
 } from "../controllers/schedulerController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.get("/internal/scheduler/tick", runSchedulerTick);
-router.post("/cron/publish-scheduled-posts", runSchedulerTick);
 router.use(protect);
 router.get("/scheduler/overview", getSchedulerOverview);
 router.get("/scheduler/posts", listScheduledPosts);

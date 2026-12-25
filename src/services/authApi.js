@@ -34,7 +34,10 @@ async function authRequest(path, body) {
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(payload?.message || "Authentication request failed.");
+    const error = new Error(payload?.message || "Authentication request failed.");
+    error.status = response.status;
+    error.payload = payload;
+    throw error;
   }
 
   return payload;
@@ -47,7 +50,22 @@ export async function loginUser(credentials) {
 }
 
 export function signupUser(userData) {
-  return authRequest("/auth/signup", userData);
+  return authRequest("/auth/register", userData);
+}
+
+export function verifyEmail(verificationData) {
+  return authRequest("/auth/verify-email", verificationData);
+}
+
+export function resendVerificationCode(verificationId) {
+  return authRequest("/auth/resend-otp", { verificationId });
+}
+
+export async function getVerificationStatus(verificationId) {
+  const response = await fetch(`${API_BASE_URL}/auth/verification/${encodeURIComponent(verificationId)}`);
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message || "Verification request is unavailable.");
+  return payload;
 }
 
 export function requestPasswordReset(email) {

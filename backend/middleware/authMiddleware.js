@@ -30,6 +30,12 @@ export async function protect(req, res, next) {
       throw error;
     }
 
+    if (user.isEmailVerified === false) {
+      const error = new Error("Please verify your email before accessing this account.");
+      error.statusCode = 403;
+      throw error;
+    }
+
     req.user = user;
     next();
   } catch (error) {

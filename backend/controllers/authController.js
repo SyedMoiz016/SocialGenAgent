@@ -5,6 +5,8 @@ import PasswordResetToken from "../models/PasswordResetToken.js";
 import { sendPasswordResetEmail } from "../services/emailService.js";
 import { hashPassword, needsArgon2Migration } from "../utils/passwordHash.js";
 import { validatePasswordPair } from "../utils/passwordPolicy.js";
+import { normalizeEmail } from "../utils/emailValidation.js";
+import { register as registerWithEmailVerification } from "./emailVerificationController.js";
 
 function createToken(user) {
   if (!process.env.JWT_SECRET) {
@@ -38,45 +40,7 @@ function serializeUser(user) {
 }
 
 export async function signup(req, res, next) {
-  try {
-    const { fullName, email, organization, password, confirmPassword } = req.body;
-
-    if (!fullName || !email || !password) {
-      const error = new Error("Full name, email, and password are required.");
-      error.statusCode = 400;
-      throw error;
-    }
-
-    const passwordResult = validatePasswordPair(password, confirmPassword, [fullName, email]);
-    if (!passwordResult.valid) {
-      const error = new Error(passwordResult.errors.join(" "));
-      error.statusCode = 400;
-      throw error;
-    }
-
-    const existingUser = await User.findOne({ email: String(email).toLowerCase().trim() });
-    if (existingUser) {
-      const error = new Error("An account with this email already exists.");
-      error.statusCode = 409;
-      throw error;
-    }
-
-    const user = await User.create({
-      fullName,
-      email,
-      organization,
-      password,
-    });
-
-    res.status(201).json({
-      success: true,
-      message: "Account created successfully.",
-      token: createToken(user),
-      user: serializeUser(user),
-    });
-  } catch (error) {
-    next(error);
-  }
+  return registerWithEmailVerification(req, res, next);
 }
 
 export async function changePassword(req, res, next) {
@@ -112,14 +76,14 @@ export async function changePassword(req, res, next) {
 
 export async function requestPasswordReset(req, res, next) {
   try {
-    const email = String(req.body.email || "").toLowerCase().trim();
+    const email = normalizeEmail(req.body.email);
     if (!email) {
       const error = new Error("Email address is required.");
       error.statusCode = 400;
       throw error;
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ emailNormalized: email });
     if (!user) {
       return res.status(202).json({
         success: true,
@@ -206,10 +170,16 @@ export async function login(req, res, next) {
       throw error;
     }
 
-    const user = await User.findOne({ email: String(email).toLowerCase().trim() }).select("+password");
+    const user = await User.findOne({ emailNormalized: normalizeEmail(email) }).select("+password");
     if (!user || !(await user.comparePassword(password))) {
       const error = new Error("Invalid email or password.");
       error.statusCode = 401;
+      throw error;
+    }
+
+    if (user.isEmailVerified === false) {
+      const error = new Error("Please verify your email before logging in.");
+      error.statusCode = 403;
       throw error;
     }
 

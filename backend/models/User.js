@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { hashPassword, isArgon2Hash, verifyPassword } from "../utils/passwordHash.js";
+import { normalizeEmail } from "../utils/emailValidation.js";
 
 const userSchema = new mongoose.Schema(
   {
@@ -11,9 +12,12 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
       required: true,
-      unique: true,
       lowercase: true,
       trim: true,
+    },
+    emailNormalized: {
+      type: String,
+      select: false,
     },
     organization: {
       type: String,
@@ -26,6 +30,14 @@ const userSchema = new mongoose.Schema(
       minlength: 8,
       maxlength: 128,
       select: false,
+    },
+    isEmailVerified: {
+      type: Boolean,
+      default: true,
+    },
+    emailVerifiedAt: {
+      type: Date,
+      default: null,
     },
     role: {
       type: String,
@@ -41,6 +53,17 @@ const userSchema = new mongoose.Schema(
     versionKey: false,
   }
 );
+
+userSchema.index({ emailNormalized: 1 }, { unique: true, name: "user_email_normalized_unique" });
+// The database startup audit backfills this field and checks conflicts before
+// the unique index is created, so Mongoose must not race that process.
+userSchema.set("autoIndex", false);
+
+userSchema.pre("validate", function normalizeUserEmail(next) {
+  this.email = normalizeEmail(this.email);
+  this.emailNormalized = normalizeEmail(this.email);
+  next();
+});
 
 userSchema.pre("save", async function hashPasswordBeforeSave(next) {
   if (!this.isModified("password")) return next();

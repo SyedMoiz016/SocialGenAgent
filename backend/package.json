@@ -20,6 +20,7 @@
     "mongoose": "^8.9.5",
     "nodemailer": "^11.2.0",
     "openai": "^4.77.3",
+    "validator": "^13.15.35",
     "zxcvbn": "^4.4.2"
   },
   "devDependencies": {

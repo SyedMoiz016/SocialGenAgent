@@ -98,14 +98,14 @@ function campaignImageForPlatform(campaign, platform) {
 function toSchedulingPost(content, campaign) {
   const platform = normalizePlatform(content?.platform || campaign?.platforms?.[0] || "instagram");
   return {
-    contentId: content?._id || campaign?.contentId || null,
+    contentId: content?._id || content?.id || campaign?.contentId || null,
     platform,
     productName: content?.productName || campaign?.productName || "",
     caption: content?.caption || campaign?.caption || "",
-    hashtags: content?.hashtags || campaign?.hashtags || [],
+    hashtags: Array.isArray(content?.hashtags) ? content.hashtags : (campaign?.hashtags || []),
     callToAction: content?.callToAction || campaign?.callToAction || "",
     marketingDescription: content?.productDescription || campaign?.description || campaign?.productDescription || "",
-    imageUrl: campaignImageForPlatform(campaign, platform) || content?.productImage || "",
+    imageUrl: campaignImageForPlatform(campaign, platform) || content?.generatedImageUrl || content?.imageUrl || content?.productImage || "",
   };
 }
 
@@ -188,6 +188,8 @@ export async function getSchedulerCampaign(req, res, next) {
     const contentIds = [...new Set([
       campaign.contentId,
       ...(campaign.contentIds || []),
+      campaign.generatedContentId,
+      ...(campaign.generatedContentIds || []),
     ].filter(Boolean).map(String))];
     const contents = contentIds.length
       ? await Content.find({
@@ -197,7 +199,9 @@ export async function getSchedulerCampaign(req, res, next) {
       : [];
     const posts = contents.length
       ? contents.map((content) => toSchedulingPost(content, campaign))
-      : [toSchedulingPost(null, campaign)].filter((post) => post.caption || post.callToAction || post.hashtags.length);
+      : [toSchedulingPost(null, campaign)].filter((post) => (
+        post.caption || post.callToAction || post.hashtags.length || post.imageUrl
+      ));
 
     res.status(200).json({
       success: true,
@@ -206,7 +210,11 @@ export async function getSchedulerCampaign(req, res, next) {
           _id: campaign._id,
           name: campaign.name,
           productName: campaign.productName,
+          caption: campaign.caption,
+          hashtags: campaign.hashtags || [],
+          callToAction: campaign.callToAction,
           generatedImageUrl: campaign.generatedImageUrl,
+          generatedImages: campaign.generatedImages || [],
         },
         posts,
       },

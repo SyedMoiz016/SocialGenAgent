@@ -28,6 +28,33 @@ test("scheduler resolves a user's campaign content for the scheduling preview", 
   assert.equal(response.body.data.posts[0].callToAction, content.callToAction);
 });
 
+test("scheduler preview preserves campaign-level generated content when no content reference exists", async () => {
+  const campaign = {
+    _id: "65f000000000000000000003",
+    userId: "65f000000000000000000010",
+    name: "Sneakers New collection",
+    productName: "Sneakers",
+    platforms: ["facebook"],
+    caption: "Original campaign caption",
+    hashtags: ["#sneakers"],
+    callToAction: "Shop the collection",
+    generatedImageUrl: "https://cdn.example.com/sneakers.jpg",
+    contentId: null,
+    contentIds: [],
+  };
+  Campaign.findOne = () => ({ lean: async () => campaign });
+  Content.find = () => ({ sort: () => ({ lean: async () => [] }) });
+
+  const response = { statusCode: 0, body: null, status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; } };
+  await getSchedulerCampaign({ params: { id: campaign._id }, user: { _id: campaign.userId } }, response, (error) => { throw error; });
+
+  const post = response.body.data.posts[0];
+  assert.equal(post.caption, campaign.caption);
+  assert.deepEqual(post.hashtags, campaign.hashtags);
+  assert.equal(post.callToAction, campaign.callToAction);
+  assert.equal(post.imageUrl, campaign.generatedImageUrl);
+});
+
 test("scheduler builds post text from campaign-linked generated content", async () => {
   const campaign = { _id: "65f000000000000000000001", userId: "65f000000000000000000010", name: "Spring launch", contentId: "65f000000000000000000002", contentIds: [], platforms: ["instagram"], caption: "" };
   const content = { _id: "65f000000000000000000002", userId: "65f000000000000000000010", platform: "Instagram", caption: "A real caption", hashtags: ["shoes"], callToAction: "Shop today", productImage: "" };

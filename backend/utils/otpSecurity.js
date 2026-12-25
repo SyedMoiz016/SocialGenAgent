@@ -30,11 +30,11 @@ export function createVerificationId() {
   return crypto.randomBytes(24).toString("hex");
 }
 
-export function hashOtp({ otp, email, verificationId }) {
+export function hashOtp({ otp, email, verificationId, purpose = "registration" }) {
   assertOtpSecret();
   return crypto
     .createHmac("sha256", getOtpConfig().secret)
-    .update(`${verificationId}:${String(email).toLowerCase().trim()}:${otp}`)
+    .update(`${purpose}:${verificationId}:${String(email).toLowerCase().trim()}:${otp}`)
     .digest("hex");
 }
 

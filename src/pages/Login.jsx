@@ -19,7 +19,17 @@ export default function Login() {
     setError("");
 
     try {
-      await loginUser(form);
+      const payload = await loginUser(form);
+      if (payload.requiresTwoFactor && payload.challengeId) {
+        navigate(`/verify-2fa?challengeId=${encodeURIComponent(payload.challengeId)}`, {
+          state: {
+            email: payload.email,
+            expiresAt: payload.expiresAt,
+            resendAvailableAt: payload.resendAvailableAt,
+          },
+        });
+        return;
+      }
       navigate("/social-agent");
     } catch (requestError) {
       setError(requestError.message);

@@ -1,43 +1,13 @@
 import crypto from "node:crypto";
-import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import PasswordResetToken from "../models/PasswordResetToken.js";
 import { sendPasswordResetEmail } from "../services/emailService.js";
+import { createSecurityOtpChallenge } from "../services/securityOtpService.js";
+import { createToken, serializeUser } from "../services/authTokenService.js";
 import { hashPassword, needsArgon2Migration } from "../utils/passwordHash.js";
 import { validatePasswordPair } from "../utils/passwordPolicy.js";
 import { normalizeEmail } from "../utils/emailValidation.js";
 import { register as registerWithEmailVerification } from "./emailVerificationController.js";
-
-function createToken(user) {
-  if (!process.env.JWT_SECRET) {
-    const error = new Error("JWT_SECRET is not configured.");
-    error.statusCode = 500;
-    throw error;
-  }
-
-  return jwt.sign(
-    {
-      id: user._id,
-      email: user.email,
-      role: user.role,
-    },
-    process.env.JWT_SECRET,
-    {
-      expiresIn: process.env.JWT_EXPIRES_IN || "7d",
-    }
-  );
-}
-
-function serializeUser(user) {
-  return {
-    id: user._id,
-    fullName: user.fullName,
-    email: user.email,
-    organization: user.organization,
-    role: user.role,
-    profileImage: user.profileImage,
-  };
-}
 
 export async function signup(req, res, next) {
   return registerWithEmailVerification(req, res, next);
@@ -59,6 +29,12 @@ export async function changePassword(req, res, next) {
       throw error;
     }
 
+    if (String(password) === String(currentPassword)) {
+      const error = new Error("New password must be different from the current password.");
+      error.statusCode = 400;
+      throw error;
+    }
+
     const passwordResult = validatePasswordPair(password, confirmPassword, [user.fullName, user.email]);
     if (!passwordResult.valid) {
       const error = new Error(passwordResult.errors.join(" "));
@@ -66,9 +42,26 @@ export async function changePassword(req, res, next) {
       throw error;
     }
 
+    if (user.twoFactorEnabled) {
+      const result = await createSecurityOtpChallenge({
+        user,
+        purpose: "change_password",
+        newPassword: password,
+        req,
+      });
+      return res.status(202).json({
+        success: true,
+        requiresTwoFactor: true,
+        message: "Enter the verification code sent to your email to complete the password change.",
+        ...result,
+      });
+    }
+
     user.password = password;
+    user.authVersion = (user.authVersion || 0) + 1;
+    user.passwordChangedAt = new Date();
     await user.save();
-    res.status(200).json({ success: true, message: "Password changed successfully." });
+    res.status(200).json({ success: true, passwordChanged: true, message: "Password changed successfully. Please log in again." });
   } catch (error) {
     next(error);
   }
@@ -150,6 +143,8 @@ export async function resetPassword(req, res, next) {
     }
 
     user.password = password;
+    user.authVersion = (user.authVersion || 0) + 1;
+    user.passwordChangedAt = new Date();
     await user.save();
     resetToken.usedAt = new Date();
     await resetToken.save();
@@ -190,6 +185,16 @@ export async function login(req, res, next) {
       const migratedHash = await hashPassword(password);
       await User.updateOne({ _id: user._id }, { $set: { password: migratedHash } });
       user.password = migratedHash;
+    }
+
+    if (user.twoFactorEnabled) {
+      const challenge = await createSecurityOtpChallenge({ user, purpose: "login", req });
+      return res.status(202).json({
+        success: true,
+        requiresTwoFactor: true,
+        message: "Enter the verification code sent to your email to finish signing in.",
+        ...challenge,
+      });
     }
 
     res.status(200).json({

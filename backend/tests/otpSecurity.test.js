@@ -11,8 +11,10 @@ test("generates six-digit OTPs and protects them with a bound HMAC", () => {
   const hash = hashOtp({ otp, email: "User@example.com", verificationId: "verification-1" });
   const same = hashOtp({ otp, email: "user@example.com", verificationId: "verification-1" });
   const differentEmail = hashOtp({ otp, email: "other@example.com", verificationId: "verification-1" });
+  const differentPurpose = hashOtp({ otp, email: "user@example.com", verificationId: "verification-1", purpose: "login" });
 
   assert.equal(safeHashMatch(hash, same), true);
   assert.equal(safeHashMatch(hash, differentEmail), false);
+  assert.equal(safeHashMatch(hash, differentPurpose), false);
   assert.equal(safeHashMatch(hash, hashOtp({ otp: "000000", email: "user@example.com", verificationId: "verification-1" })), false);
 });

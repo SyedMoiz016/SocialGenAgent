@@ -45,7 +45,24 @@ async function authRequest(path, body) {
 
 export async function loginUser(credentials) {
   const payload = await authRequest("/auth/login", credentials);
-  saveAuthSession(payload);
+  if (payload?.token) saveAuthSession(payload);
+  return payload;
+}
+
+export async function verifyTwoFactorLogin(challengeId, otp) {
+  const payload = await authRequest("/auth/2fa/login/verify", { challengeId, otp });
+  if (payload?.token) saveAuthSession(payload);
+  return payload;
+}
+
+export function resendTwoFactorLogin(challengeId) {
+  return authRequest("/auth/2fa/login/resend", { challengeId });
+}
+
+export async function getTwoFactorLoginStatus(challengeId) {
+  const response = await fetch(`${API_BASE_URL}/auth/2fa/login/${encodeURIComponent(challengeId)}`);
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message || "Two-step verification request is unavailable.");
   return payload;
 }
 
@@ -113,4 +130,39 @@ export async function changePassword(passwordData) {
   const payload = await response.json().catch(() => null);
   if (!response.ok) throw new Error(payload?.message || "Failed to change password.");
   return payload;
+}
+
+async function protectedAuthRequest(path, method = "GET", body) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getAuthToken() || ""}`,
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(payload?.message || "Security request failed.");
+    error.status = response.status;
+    error.payload = payload;
+    throw error;
+  }
+  return payload;
+}
+
+export function getTwoFactorStatus() {
+  return protectedAuthRequest("/auth/2fa/status");
+}
+
+export function startTwoFactorAction(action, currentPassword) {
+  return protectedAuthRequest("/auth/2fa/start", "POST", { action, currentPassword });
+}
+
+export function resendTwoFactorCode(challengeId) {
+  return protectedAuthRequest("/auth/2fa/resend", "POST", { challengeId });
+}
+
+export function verifyTwoFactorCode(challengeId, otp) {
+  return protectedAuthRequest("/auth/2fa/verify", "POST", { challengeId, otp });
 }

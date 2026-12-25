@@ -136,3 +136,40 @@ export async function sendVerificationOtpEmail({ recipient, firstName, otp }) {
     throw error;
   }
 }
+
+export async function sendSecurityOtpEmail({ recipient, firstName, otp }) {
+  const transporter = getTransporter();
+  if (!transporter) {
+    throw toEmailDeliveryError(new Error("Email service is not configured."));
+  }
+
+  const safeName = escapeHtml(firstName || "there");
+  const plainName = safePlainText(firstName, "there");
+  const safeOtp = escapeHtml(otp);
+  const expiryMinutes = Number(process.env.OTP_EXPIRY_MINUTES || 5);
+
+  try {
+    await sendMailOrThrow(transporter, "security", {
+      from: sender(),
+      to: recipient,
+      subject: "Your SocialGen AI verification code",
+      text: `SocialGen AI\n\nVerify your security action\n\nHello ${plainName},\n\nUse the following verification code to continue your SocialGen AI security action.\n\n${otp}\n\nThis code expires in ${expiryMinutes} minutes.\n\nIf you did not request this code, you can safely ignore this email.\n\nSocialGen AI Team`,
+      html: `
+        <div style="margin:0;background:#071426;padding:24px 12px;font-family:Arial,sans-serif;color:#e8eef8">
+          <div style="max-width:480px;margin:0 auto;background:#0d2036;border:1px solid #263c5b;border-radius:12px;padding:24px">
+            <div style="font-size:20px;font-weight:700;color:#ffffff">SocialGen AI</div>
+            <h1 style="margin:24px 0 12px;color:#ffffff;font-size:23px">Verify your security action</h1>
+            <p style="color:#c0cee0;line-height:1.5">Hello ${safeName},</p>
+            <p style="color:#c0cee0;line-height:1.5">Use the following verification code to continue your SocialGen AI security action.</p>
+            <div style="margin:24px 0;padding:16px;text-align:center;border-radius:10px;background:#151d45;border:1px solid #6f6cff;color:#ffffff;font-size:30px;letter-spacing:7px;font-weight:700">${safeOtp}</div>
+            <p style="color:#9db0c8;line-height:1.5">This code expires in ${expiryMinutes} minutes.</p>
+            <p style="color:#9db0c8;line-height:1.5">If you did not request this code, you can safely ignore this email.</p>
+            <p style="margin:24px 0 0;color:#c0cee0">SocialGen AI Team</p>
+          </div>
+        </div>
+      `,
+    });
+  } catch (error) {
+    throw error;
+  }
+}

@@ -12,6 +12,7 @@ import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import ResetPassword from "./pages/ResetPassword";
 import VerifyEmail from "./pages/VerifyEmail";
+import VerifyTwoFactor from "./pages/VerifyTwoFactor";
 import Scheduler from "./pages/Scheduler";
 import SocialAccounts from "./pages/SocialAccounts";
 import Signup from "./pages/Signup";
@@ -25,7 +26,7 @@ export default function App() {
     try { return sessionStorage.getItem("socialgen-welcome-seen") !== "true"; }
     catch { return true; }
   });
-  const publicPaths = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"];
+  const publicPaths = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/verify-2fa"];
   const destination = initialPath.current === "/"
     ? (getAuthToken() ? "/social-agent" : "/login")
     : (getAuthToken() || publicPaths.includes(initialPath.current) ? initialPath.current : "/login");
@@ -45,6 +46,7 @@ export default function App() {
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/verify-2fa" element={<VerifyTwoFactor />} />
           </Route>
           <Route element={<ProtectedRoute />}>
             <Route element={<DashboardLayout />}>

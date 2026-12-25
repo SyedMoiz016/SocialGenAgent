@@ -30,6 +30,17 @@ export async function protect(req, res, next) {
       throw error;
     }
 
+    const authVersionChanged = decoded.authVersion !== undefined && decoded.authVersion !== (user.authVersion || 0);
+    const legacyTokenRevoked = decoded.authVersion === undefined
+      && user.passwordChangedAt
+      && decoded.iat
+      && Math.floor(user.passwordChangedAt.getTime() / 1000) > decoded.iat;
+    if (authVersionChanged || legacyTokenRevoked) {
+      const error = new Error("Your session has expired. Please log in again.");
+      error.statusCode = 401;
+      throw error;
+    }
+
     if (user.isEmailVerified === false) {
       const error = new Error("Please verify your email before accessing this account.");
       error.statusCode = 403;

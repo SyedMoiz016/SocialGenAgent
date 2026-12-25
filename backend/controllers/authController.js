@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import PasswordResetToken from "../models/PasswordResetToken.js";
 import { sendPasswordResetEmail } from "../services/emailService.js";
+import { hashPassword, needsArgon2Migration } from "../utils/passwordHash.js";
 import { validatePasswordPair } from "../utils/passwordPolicy.js";
 
 function createToken(user) {
@@ -210,6 +211,15 @@ export async function login(req, res, next) {
       const error = new Error("Invalid email or password.");
       error.statusCode = 401;
       throw error;
+    }
+
+    // Existing bcrypt users keep working. After a successful login, replace
+    // only the verified bcrypt hash with a fresh Argon2id hash. The raw
+    // password is never logged, returned, or written to MongoDB.
+    if (needsArgon2Migration(user.password)) {
+      const migratedHash = await hashPassword(password);
+      await User.updateOne({ _id: user._id }, { $set: { password: migratedHash } });
+      user.password = migratedHash;
     }
 
     res.status(200).json({

@@ -1,5 +1,5 @@
-import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
+import { hashPassword, isArgon2Hash, verifyPassword } from "../utils/passwordHash.js";
 
 const userSchema = new mongoose.Schema(
   {
@@ -42,15 +42,19 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-userSchema.pre("save", async function hashPassword(next) {
+userSchema.pre("save", async function hashPasswordBeforeSave(next) {
   if (!this.isModified("password")) return next();
 
-  this.password = await bcrypt.hash(this.password, 12);
+  // Allow migration code to assign an already encoded Argon2id hash without
+  // hashing that encoded value again.
+  if (!isArgon2Hash(this.password)) {
+    this.password = await hashPassword(this.password);
+  }
   next();
 });
 
 userSchema.methods.comparePassword = function comparePassword(candidatePassword) {
-  return bcrypt.compare(candidatePassword, this.password);
+  return verifyPassword(candidatePassword, this.password);
 };
 
 const User = mongoose.model("User", userSchema);

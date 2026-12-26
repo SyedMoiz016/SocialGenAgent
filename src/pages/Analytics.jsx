@@ -37,7 +37,7 @@ export default function Analytics() {
 
   return (
     <>
-      <PageHeader eyebrow="Analytics" title="Performance Intelligence" description="Track engagement, reach, impressions, campaign progress, content performance, and AI-generated output statistics from your workspace data." />
+      <PageHeader eyebrow="Analytics" title="Intelligent Review" />
       {error && <p className="mb-4 rounded-xl border border-rose-300/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{error}</p>}
       <div className="mb-4 flex items-center gap-2 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-emerald-300" /> Live analytics refresh every 15 seconds</div>
       <section className="grid gap-6 xl:grid-cols-3"><div className="xl:col-span-2"><AreaPanel title="Engagement Graph" data={data.performanceData} dataKey="engagement" color="#EC4899" /></div><BarPanel title="AI Generated Content Statistics" data={data.aiUsage} /></section>

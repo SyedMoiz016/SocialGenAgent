@@ -14,7 +14,7 @@ const contentSchema = new mongoose.Schema(
     interests: { type: [String], default: [] },
     colors: { type: [String], default: [] },
     sizes: { type: [String], default: [] },
-    objective: { type: String, default: "Product awareness", trim: true },
+    objective: { type: String, default: "Product Awareness", trim: true },
     tone: { type: String, default: "Professional", trim: true },
     additionalInstructions: { type: String, default: "", trim: true },
     contentType: { type: String, default: "Social Media Post", trim: true },

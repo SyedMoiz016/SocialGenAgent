@@ -11,7 +11,7 @@ export default function PageHeader({ eyebrow, title, description, action }) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-normal text-white md:text-4xl">{title}</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">{description}</p>
+          {description && <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">{description}</p>}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>

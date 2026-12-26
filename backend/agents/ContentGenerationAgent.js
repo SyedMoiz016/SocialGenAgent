@@ -1,6 +1,7 @@
 import BaseAgent from "./BaseAgent.js";
 import GroqService from "../services/GroqService.js";
 import Content from "../models/Content.js";
+import { CAMPAIGN_TYPES } from "../constants/campaignTypes.js";
 
 const PLATFORM_RULES = {
   Instagram: { tone: "Engaging and visual. Emojis are allowed.", hashtags: "Generate 8 to 12 relevant hashtags.", length: "100 to 250 words." },
@@ -92,7 +93,10 @@ class ContentGenerationAgent extends BaseAgent {
     const interests = this.normalizeList(input.interests);
     const colors = this.normalizeList(input.colors);
     const sizes = this.normalizeList(input.sizes);
-    const objective = String(input.objective || "Product awareness").trim();
+    const objective = String(input.objective || "Product Awareness").trim();
+    if (!CAMPAIGN_TYPES.includes(objective)) {
+      throw this.fail(`Invalid campaign type. Allowed values: ${CAMPAIGN_TYPES.join(", ")}.`);
+    }
     const tone = String(input.tone || "Professional").trim();
     const additionalInstructions = String(input.additionalInstructions || "").trim();
     const audience = `Ages ${ageMin}-${ageMax}; gender: ${gender}; interests: ${interests.length ? interests.join(", ") : "not provided"}`;
@@ -178,6 +182,14 @@ Campaign brief:
 - Objective: ${input.objective}
 - Tone: ${input.tone}
 - Additional instructions: ${input.additionalInstructions || "None"}
+
+Campaign-type direction:
+- Product Launch: introduce the customer's product clearly and build launch interest.
+- New Collection: present the product as part of a new collection without inventing collection details.
+- Sales Promotion: focus on the purchase action, but never invent a discount, price, or offer.
+- Winter Sale: use winter-appropriate language and visual mood, but never invent winter discounts, prices, or offers.
+- Summer Sale: use summer-appropriate language and visual mood, but never invent summer discounts, prices, or offers.
+- Product Awareness: build factual awareness of the customer's product without unsupported claims.
 
 Platform guidance:
 - Tone: ${rules.tone}

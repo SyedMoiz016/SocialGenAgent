@@ -15,11 +15,11 @@ const ageGroups = [
   { label: "20–30", min: 20, max: 30 },
   { label: "30–50", min: 30, max: 50 },
 ];
-const tones = ["Professional", "Energetic", "Casual", "Friendly", "Promotional", "Luxurious", "Playful"];
-const objectives = ["Product launch", "Product awareness", "Sales promotion", "Seasonal campaign", "Engagement campaign", "New collection", "Brand story"];
+const tones = ["Professional", "Energetic", "Friendly", "Promotional"];
+const objectives = ["Product Launch", "New Collection", "Sales Promotion", "Winter Sale", "Summer Sale", "Product Awareness"];
 const contentTypes = ["Social Media Post", "Advertisement", "Marketing Caption", "Product Description"];
-const interestOptions = ["Running", "Gym and fitness", "Fashion", "Technology", "Beauty", "Travel", "Lifestyle", "Outdoors", "Home", "Food"];
-const colorOptions = ["Black", "White", "Red", "Blue", "Green", "Yellow", "Pink", "Grey", "Brown", "Multi-color"];
+const interestOptions = ["Running", "Gym and Fitness", "Fashion", "Lifestyle", "Outdoors"];
+const colorOptions = ["Black", "White", "Blue", "Brown"];
 
 const emptyForm = {
   productName: "",
@@ -256,7 +256,7 @@ export default function ContentGenerator() {
   };
 
   return <>
-    <PageHeader eyebrow="Social Agent" title="Social Agent" description="Turn your own product information into platform-ready marketing content and promotional visuals." />
+    <PageHeader eyebrow="Social Agent" title="Social Agent" />
     <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
       <GlassCard className="p-5" hover={false}>
         <div className="space-y-5">
@@ -295,7 +295,7 @@ export default function ContentGenerator() {
       <GlassCard className="p-5" hover={false}>
         <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Generated Marketing Content</h2><span className="rounded-full border border-fuchsia-300/20 bg-fuchsia-400/10 px-3 py-1 text-xs text-fuchsia-100">{hasContent ? `${generatedContent.length} saved` : "AI draft"}</span></div>
         <div className="mb-5 grid gap-2 sm:grid-cols-3">{[{ key: "content", label: "Content" }, { key: "audience", label: "Audience Analysis" }, { key: "visuals", label: "Promotional Image" }].map((tab) => <button key={tab.key} type="button" className={activeTab === tab.key ? "btn-primary px-3 py-2" : "btn-secondary px-3 py-2"} onClick={() => setActiveTab(tab.key)}>{tab.label}</button>)}</div>
-        {loading && <div className="space-y-5"><AIGenerationLoader /><LoadingSkeleton /></div>}
+        {loading && <div className="space-y-5"><AIGenerationLoader generateImage={form.generateImage} /><LoadingSkeleton /></div>}
         {!loading && <div className="space-y-5">
            {activeTab === "content" && <GeneratedContent contents={generatedContent} />}
           {activeTab === "audience" && <AudienceResults contents={generatedContent} form={form} />}
@@ -316,9 +316,9 @@ function PackageIcon() { return <span className="grid h-6 w-6 place-items-center
 function ChoiceGroup({ label, items, values, onToggle }) { return <div><div className="mb-2 flex items-center justify-between gap-3"><p className="text-sm font-semibold text-slate-300">{label}</p><span className="text-xs text-slate-500">{values.length} selected</span></div><div className="flex flex-wrap gap-2">{items.map((item) => <button key={item} type="button" onClick={() => onToggle(item)} className={values.includes(item) ? "btn-primary px-3 py-2" : "btn-secondary px-3 py-2"}>{item}</button>)}</div></div>; }
 function CustomEntry({ value, placeholder, onChange, onAdd }) { return <div className="flex gap-2"><input className="field" placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); onAdd(); } }} /><button type="button" className="btn-secondary px-3" onClick={onAdd} aria-label={`Add ${placeholder}`}><Plus size={16} /></button></div>; }
 function SelectedValues({ values, onRemove }) { if (!values.length) return null; return <div className="flex flex-wrap gap-2">{values.map((value) => <button key={value} type="button" onClick={() => onRemove(value)} className="inline-flex items-center gap-1 rounded-full border border-fuchsia-300/25 bg-fuchsia-400/10 px-3 py-1.5 text-xs font-semibold text-fuchsia-100" aria-label={`Remove ${value}`}>{value}<X size={13} /></button>)}</div>; }
-function Segmented({ label, items, value, onChange }) { return <div><p className="mb-2 text-sm font-semibold text-slate-300">{label}</p><div className="grid gap-2 sm:grid-cols-4">{items.map((item) => <button key={item} type="button" onClick={() => onChange(item)} className={value === item ? "btn-primary px-3 py-2" : "btn-secondary px-3 py-2"}>{item}</button>)}</div></div>; }
+function Segmented({ label, items, value, onChange }) { return <div><p className="mb-2 text-sm font-semibold text-slate-300">{label}</p><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{items.map((item) => <button key={item} type="button" onClick={() => onChange(item)} className={value === item ? "btn-primary px-3 py-2" : "btn-secondary px-3 py-2"}>{item}</button>)}</div></div>; }
 function MultiSegmented({ label, items, values, onChange }) { return <div><div className="mb-2 flex items-center justify-between gap-3"><p className="text-sm font-semibold text-slate-300">{label}</p><span className="text-xs text-slate-500">{values.length} selected</span></div><div className="grid gap-2 sm:grid-cols-2">{items.map((item) => <button key={item} type="button" onClick={() => onChange(item)} className={values.includes(item) ? "btn-primary px-3 py-2" : "btn-secondary px-3 py-2"}>{item}</button>)}</div></div>; }
-function Toggle({ label, checked, onChange }) { return <button type="button" onClick={onChange} className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] p-4"><span className="text-sm font-semibold text-slate-200">{label}</span><span className={`relative h-7 w-12 rounded-full transition ${checked ? "bg-fuchsia-500" : "bg-slate-700"}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition ${checked ? "left-6" : "left-1"}`} /></span></button>; }
+function Toggle({ label, checked, onChange }) { return <button type="button" onClick={onChange} className="flex w-full min-w-0 items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left"><span className="min-w-0 flex-1 text-sm font-semibold leading-6 text-slate-200">{label}</span><span className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? "bg-fuchsia-500" : "bg-slate-700"}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition ${checked ? "left-6" : "left-1"}`} /></span></button>; }
 
 function GeneratedContent({ contents }) {
   if (!contents.length) return <div className="min-h-80 rounded-2xl border border-white/10 bg-slate-950/30 p-5 text-sm leading-7 text-slate-400"><p>Generated caption, hashtags, description, CTA, and marketing suggestions will appear here.</p></div>;

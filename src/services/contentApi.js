@@ -55,6 +55,7 @@ export async function generateImageWithAgent(form, platform = form.platform) {
       colors: form.colors,
       sizes: form.sizes,
       platform,
+      objective: form.objective,
       tone: form.tone,
       contentType: form.contentType,
       size: "1024x1024",

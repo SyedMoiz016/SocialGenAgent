@@ -25,6 +25,11 @@ const generatedImageSchema = new mongoose.Schema(
     colors: { type: [String], default: [] },
     sizes: { type: [String], default: [] },
     productImage: { type: String, default: "" },
+    objective: {
+      type: String,
+      default: "Product Awareness",
+      trim: true,
+    },
     audience: {
       type: String,
       required: true,

@@ -8,8 +8,7 @@ export default function Influencers() {
     <>
       <PageHeader
         eyebrow="Recommendations"
-        title="Influencer Recommendation"
-        description="Discover potential collaborators using category relevance, audience size, engagement rate, and AI match score."
+        title="Intelligent Recommendation"
       />
       <GlassCard className="mb-6 p-4" hover={false}>
         <div className="grid gap-3 lg:grid-cols-[1fr_180px_180px_180px]">

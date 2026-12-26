@@ -109,8 +109,7 @@ export default function SocialAccounts() {
     <>
       <PageHeader
         eyebrow="OAuth Connections"
-        title="Connected Accounts"
-        description="Connect official social accounts through OAuth. Tokens stay encrypted on the backend and are never exposed to the browser."
+        title="Social Media Accounts"
       />
 
       {message && (

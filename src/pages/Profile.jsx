@@ -81,7 +81,6 @@ export default function Profile() {
       <PageHeader
         eyebrow="User Profile"
         title="Profile and Subscription"
-        description="Manage your display name, profile picture, subscription status, and account security."
       />
       <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
         <GlassCard className="p-6" hover={false}>
